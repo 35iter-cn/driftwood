@@ -10,7 +10,7 @@ export default function Skeleton(props: { cards?: number }) {
             <div class="flex flex-col gap-3">
               <div class="flex items-center gap-3">
                 <span class="sk sk-circle" />
-                <span class="flex grow flex-col">
+                <span class="flex grow flex-col gap-1">
                   <span class="sk" style={{ height: "20px", width: "8rem" }} />
                   <span class="sk" style={{ height: "21px", width: "6rem" }} />
                 </span>

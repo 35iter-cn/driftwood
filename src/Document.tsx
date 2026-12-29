@@ -38,7 +38,7 @@ export default function Document(props: ParentProps) {
               <article style="padding-block:.75rem;display:flex;flex-direction:column;gap:.75rem">
                 <div style="display:flex;align-items:center;gap:.75rem">
                   <span class="sk sk-circle"></span>
-                  <span style="display:flex;flex-direction:column;flex:1 1 0%">
+                  <span style="display:flex;flex-direction:column;gap:.375rem;flex:1 1 0%">
                     <span class="sk" style="display:block;height:20px;width:8rem"></span>
                     <span class="sk" style="display:block;height:21px;width:6rem"></span>
                   </span>
@@ -59,7 +59,7 @@ export default function Document(props: ParentProps) {
               <article style="padding-block:.75rem;border-top:1px solid rgba(0,0,0,.08);display:flex;flex-direction:column;gap:.75rem">
                 <div style="display:flex;align-items:center;gap:.75rem">
                   <span class="sk sk-circle"></span>
-                  <span style="display:flex;flex-direction:column;flex:1 1 0%">
+                  <span style="display:flex;flex-direction:column;gap:.375rem;flex:1 1 0%">
                     <span class="sk" style="display:block;height:20px;width:8rem"></span>
                     <span class="sk" style="display:block;height:21px;width:6rem"></span>
                   </span>
