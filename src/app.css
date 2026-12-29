@@ -11,8 +11,8 @@
    live under runtime theme switches. */
 html[data-theme="light"] {
   --color-base-100: oklch(95.6% 0.007 160);
-  --color-base-200: oklch(92.5% 0.008 160);
-  --color-base-300: oklch(88% 0.01 160);
+  --color-base-200: oklch(84% 0.013 160);
+  --color-base-300: oklch(76% 0.015 160);
   --color-base-content: oklch(24% 0.015 170);
   --color-primary: oklch(55% 0.11 55);
   --color-primary-content: oklch(97% 0.012 80);
@@ -26,8 +26,8 @@ html[data-theme="light"] {
 
 html[data-theme="dark"] {
   --color-base-100: oklch(21% 0.01 170);
-  --color-base-200: oklch(24.5% 0.01 170);
-  --color-base-300: oklch(28% 0.012 170);
+  --color-base-200: oklch(30% 0.014 170);
+  --color-base-300: oklch(38% 0.016 170);
   --color-base-content: oklch(93% 0.01 160);
   --color-primary: oklch(70% 0.12 60);
   --color-primary-content: oklch(20% 0.04 60);

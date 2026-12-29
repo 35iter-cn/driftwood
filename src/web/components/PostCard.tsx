@@ -37,14 +37,14 @@ export default function PostCard(props: { post: PostView; onReport?: (id: string
         <For each={props.post.media}>
           {(m) =>
             m.kind === "video" ? (
-              <figure class="relative rounded-xl overflow-hidden bg-base-300 m-0">
+              <figure class="relative rounded-xl overflow-hidden bg-base-200 m-0">
                 <LazyVideo url={m.url} />
                 <figcaption class="absolute bottom-2 left-2 badge badge-neutral badge-sm">
                   {t("card.archivedVideo")}
                 </figcaption>
               </figure>
             ) : (
-              <figure class="relative rounded-xl overflow-hidden bg-base-300 m-0">
+              <figure class="relative rounded-xl overflow-hidden bg-base-200 m-0">
                 <img src={m.url} loading="lazy" decoding="async" alt="" class="w-full" />
                 <figcaption class="absolute bottom-2 left-2 badge badge-neutral badge-sm">
                   {t("card.archivedVideo")}
