@@ -86,7 +86,7 @@ export default function MediaCarousel(props: {
     <div class="group relative">
       <fieldset
         ref={(el) => (track = el as HTMLFieldSetElement | undefined)}
-        class="no-scrollbar relative left-1/2 ml-[-50vw] flex w-screen min-w-0 gap-2 overflow-x-auto [touch-action:pan-y]"
+        class="no-scrollbar relative left-1/2 ml-[-50vw] flex w-screen min-w-0 gap-2 overflow-x-auto px-[calc(50vw-50vw)] lg:px-[19vw] xl:px-[26vw] [touch-action:pan-y]"
         onScroll={onScroll}
         onKeyDown={onKey}
       >
