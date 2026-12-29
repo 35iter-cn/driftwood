@@ -1,4 +1,5 @@
 import { t, useLocale } from "../lib/i18n";
+import { cycleTheme } from "../lib/theme";
 
 export default function SiteFooter() {
   const [locale, setLocale] = useLocale();
@@ -7,6 +8,9 @@ export default function SiteFooter() {
       <span>{t("footer.nonprofit")}</span>
       <div class="flex gap-3">
         <a href="/about">{t("footer.source")}</a>
+        <button type="button" class="link" onClick={() => cycleTheme()}>
+          {t("theme.toggle")}
+        </button>
         <button
           type="button"
           class="link"

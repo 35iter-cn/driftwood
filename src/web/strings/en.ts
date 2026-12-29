@@ -42,6 +42,15 @@ export const en = {
   "footer.nonprofit": "Driftwood is a non-profit, neutral archive.",
   "footer.source": "Source code",
   "lang.switch": "中文 / EN",
+  "theme.toggle": "Theme",
+  "notfound.title": "Page not found",
+  "notfound.back": "Back to timeline",
+  "err.invalid_url":
+    "That link is not supported yet — try a post from X, YouTube, or any article page.",
+  "err.turnstile_failed": "The human check failed. Reload the page and try again.",
+  "err.rate_limited": "Too many submissions from this connection. Try again later.",
+  "err.not_found": "Nothing at that link could be archived.",
+  "card.mediaSkipped": "{n} media items were skipped while archiving.",
 } as const;
 
 export type StringKey = keyof typeof en;

@@ -32,11 +32,25 @@ export default function SubmitCard(props: { onAccepted: (id: string) => void }) 
       else setNotice(t("submit.accepted"));
       setUrl("");
     } catch (err) {
-      setNotice(
-        err instanceof ApiError ? `${t("submit.failed")} (${err.code})` : t("submit.failed"),
-      );
+      setNotice(failureNotice(err));
     } finally {
       setBusy(false);
+    }
+  }
+
+  function failureNotice(err: unknown): string {
+    if (!(err instanceof ApiError)) return t("submit.failed");
+    switch (err.code) {
+      case "invalid_url":
+        return t("err.invalid_url");
+      case "turnstile_failed":
+        return t("err.turnstile_failed");
+      case "rate_limited":
+        return t("err.rate_limited");
+      case "not_found":
+        return t("err.not_found");
+      default:
+        return `${t("submit.failed")} (${err.code})`;
     }
   }
 

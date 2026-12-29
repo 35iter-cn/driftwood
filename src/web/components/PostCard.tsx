@@ -1,6 +1,7 @@
 import { For } from "solid-js";
 import type { PostView } from "../../shared/api";
 import { t } from "../lib/i18n";
+import LazyVideo from "./LazyVideo";
 
 export default function PostCard(props: { post: PostView; onReport?: (id: string) => void }) {
   return (
@@ -37,14 +38,14 @@ export default function PostCard(props: { post: PostView; onReport?: (id: string
           {(m) =>
             m.kind === "video" ? (
               <figure class="relative rounded-xl overflow-hidden bg-base-300 m-0">
-                <video controls preload="metadata" src={m.url} class="w-full max-h-[28rem]" />
+                <LazyVideo url={m.url} />
                 <figcaption class="absolute bottom-2 left-2 badge badge-neutral badge-sm">
                   {t("card.archivedVideo")}
                 </figcaption>
               </figure>
             ) : (
               <figure class="relative rounded-xl overflow-hidden bg-base-300 m-0">
-                <img src={m.url} loading="lazy" alt="" class="w-full" />
+                <img src={m.url} loading="lazy" decoding="async" alt="" class="w-full" />
                 <figcaption class="absolute bottom-2 left-2 badge badge-neutral badge-sm">
                   {t("card.archivedVideo")}
                 </figcaption>
@@ -58,7 +59,7 @@ export default function PostCard(props: { post: PostView; onReport?: (id: string
         )}
         {props.post.mediaSkipped > 0 && (
           <p class="text-xs opacity-50">
-            {props.post.mediaSkipped} media item(s) skipped while archiving.
+            {t("card.mediaSkipped").replace("{n}", String(props.post.mediaSkipped))}
           </p>
         )}
 

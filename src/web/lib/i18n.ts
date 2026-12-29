@@ -10,7 +10,9 @@ const STORAGE_KEY = "driftwood-lang";
 function detect(): Locale {
   const stored = typeof localStorage !== "undefined" ? localStorage.getItem(STORAGE_KEY) : null;
   if (stored === "en" || stored === "zh") return stored;
-  return navigator.language.toLowerCase().startsWith("zh") ? "zh" : "en";
+  // English is the house default; browser language only matters after a
+  // deliberate switch, which persists here.
+  return "en";
 }
 
 const [locale, setLocaleSignal] = createSignal<Locale>(detect());

@@ -40,7 +40,7 @@ export async function storeMedia(
       /* retry or give up below */
     }
   }
-  if (!res || !res.body) return null;
+  if (!res?.body) return null;
 
   const contentType = (res.headers.get("content-type") ?? "").split(";")[0].trim();
   const reader = res.body.getReader();

@@ -43,4 +43,12 @@ export const zh: Record<StringKey, string> = {
   "footer.nonprofit": "Driftwood 是非盈利、中立的存档站。",
   "footer.source": "源码",
   "lang.switch": "EN / 中文",
+  "theme.toggle": "主题",
+  "notfound.title": "页面不存在",
+  "notfound.back": "返回时间线",
+  "err.invalid_url": "暂不支持该链接——试试 X、YouTube 或任意文章页的帖子。",
+  "err.turnstile_failed": "人机校验未通过，刷新页面后重试。",
+  "err.rate_limited": "当前连接提交过多，请稍后再试。",
+  "err.not_found": "该链接下没有可存档的内容。",
+  "card.mediaSkipped": "转储时跳过了 {n} 个媒体项。",
 };

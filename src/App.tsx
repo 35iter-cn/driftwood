@@ -2,7 +2,10 @@ import { Title } from "@solidjs/meta";
 import { Loading } from "solid-js";
 import { Router } from "./router";
 import SiteFooter from "./web/components/SiteFooter";
+import { initTheme } from "./web/lib/theme";
 import "./app.css";
+
+initTheme();
 
 export default function App() {
   return (
