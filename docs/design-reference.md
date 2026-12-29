@@ -35,8 +35,8 @@
 | opacity-50/60 灰字             | 多处                               | muted token 达 AA                                |
 | 404 标题 20px 孤例             | [...404].tsx text-xl               | 归 display 步                                    |
 
-## 5. 未决项
+## 5. 未决项裁决记录（2026-12-29 晚，Hao 放行「按参考文档实施」）
 
-- body 取 16（网页惯例）还是 17（iOS 原生手感，HIG 默认）——待 Hao 裁决。
-- 徽章与法务行最终停在 12 还是 11。
-- muted token 命名与暗色主题验值。
+- body 取 **16**（网页惯例；17 的 iOS 原生手感方案留档不采用）。
+- 徽章与 caption 步统一 **12px**（app.css `.badge` 钉住字号）。
+- muted token 命名 **--color-muted / text-muted**：light oklch(42% 0.015 170)、dark oklch(75% 0.01 170)，对各自底色过 AA。
