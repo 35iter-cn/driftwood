@@ -18,6 +18,7 @@
   ],
   "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "driftwood-media" }],
   "queues": {
+    "producers": [{ "binding": "INGEST_QUEUE", "queue": "ingest" }],
     "consumers": [
       {
         "queue": "ingest",

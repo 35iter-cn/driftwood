@@ -1,0 +1,9 @@
+export type IngestMessage = { postId: string };
+
+export type Env = {
+  DB: D1Database;
+  MEDIA: R2Bucket;
+  INGEST_QUEUE: Queue<IngestMessage>;
+  ASSETS: Fetcher;
+  TURNSTILE_SECRET_KEY?: string;
+};

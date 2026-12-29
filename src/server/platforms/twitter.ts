@@ -1,0 +1,66 @@
+import { z } from "zod";
+import { MAX_MEDIA_PER_POST, TEXT_CAP_CHARS } from "../../shared/api";
+import { AdapterError, type PlatformAdapter, type ResolvedMedia, type ResolvedPost } from "./index";
+import { USER_AGENT } from "./user-agent";
+
+const STATUS_RE =
+  /^https?:\/\/(?:www\.)?(?:x|twitter|fxtwitter|vxtwitter)\.com\/(?:i\/status|[^/]+\/status(?:es)?)\/(\d+)/;
+
+const FxTweetSchema = z.object({
+  text: z.string().optional(),
+  created_timestamp: z.number().optional(),
+  author: z.object({ name: z.string().optional(), screen_name: z.string().optional() }).optional(),
+  media: z
+    .object({
+      photos: z.array(z.object({ url: z.string().optional() })).optional(),
+      videos: z.array(z.object({ url: z.string().optional() })).optional(),
+    })
+    .optional(),
+});
+
+function statusId(url: URL): string {
+  const match = STATUS_RE.exec(url.toString());
+  if (!match) throw new AdapterError("not_found", "bad-status-url");
+  return match[1];
+}
+
+export const twitterAdapter: PlatformAdapter = {
+  platform: "twitter",
+
+  match: (url) => STATUS_RE.test(url.toString()),
+
+  canonical: (url) => `https://x.com/i/status/${statusId(url)}`,
+
+  async resolve(url): Promise<ResolvedPost> {
+    const res = await fetch(`https://api.fxtwitter.com/status/${statusId(url)}`, {
+      headers: { "user-agent": USER_AGENT },
+    });
+    if (res.status === 404) throw new AdapterError("not_found");
+    if (!res.ok) throw new AdapterError("resolver_unreachable", `fxtwitter ${res.status}`);
+    const parsed = z.object({ tweet: FxTweetSchema.optional() }).safeParse(await res.json());
+    if (!parsed.success) throw new AdapterError("resolver_unreachable", "fxtwitter shape");
+    const tweet = parsed.data.tweet;
+    if (!tweet) throw new AdapterError("no_content");
+
+    const media: ResolvedMedia[] = [];
+    for (const photo of tweet.media?.photos ?? []) {
+      if (photo.url && media.length < MAX_MEDIA_PER_POST)
+        media.push({ kind: "image", url: photo.url });
+    }
+    for (const video of tweet.media?.videos ?? []) {
+      if (video.url && media.length < MAX_MEDIA_PER_POST)
+        media.push({ kind: "video", url: video.url });
+    }
+
+    const text = tweet.text ? tweet.text.slice(0, TEXT_CAP_CHARS) : null;
+    if (!text && media.length === 0) throw new AdapterError("no_content");
+
+    return {
+      authorName: tweet.author?.name ?? null,
+      authorHandle: tweet.author?.screen_name ?? null,
+      text,
+      publishedAt: tweet.created_timestamp ?? null,
+      media,
+    };
+  },
+};

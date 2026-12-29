@@ -1,5 +1,13 @@
 import { Title } from "@solidjs/meta";
 import { createSignal } from "solid-js";
+import { z } from "zod";
+
+const SubmitOutcomeSchema = z.object({
+  status: z.number(),
+  id: z.string().optional(),
+  error: z.string().optional(),
+  post: z.object({ status: z.string().optional() }).optional(),
+});
 
 export default function TimelinePage() {
   const [url, setUrl] = createSignal("");
@@ -14,12 +22,10 @@ export default function TimelinePage() {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ url: url() }),
       });
-      const body = (await res.json()) as {
-        error?: string;
-        id?: string;
-        post?: { status?: string };
-      };
-      if (!res.ok) throw new Error(body.error ?? String(res.status));
+      const parsed = SubmitOutcomeSchema.safeParse(await res.json());
+      if (!parsed.success) throw new Error(`unexpected response (${res.status})`);
+      const body = parsed.data;
+      if (!res.ok || body.error) throw new Error(body.error ?? String(res.status));
       setStatus(`accepted: ${body.post?.status ?? "pending"}${body.id ? ` (${body.id})` : ""}`);
       setUrl("");
     } catch (err) {
