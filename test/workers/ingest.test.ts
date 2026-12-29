@@ -6,6 +6,7 @@ import server, { type Env, type IngestMessage } from "../../src/server/index";
 import { AdapterError } from "../../src/server/platforms/index";
 import { submitLink } from "../../src/server/services/ingest";
 import { processIngestMessage } from "../../src/server/services/process-ingest";
+import { DEGRADED_SUBMIT_LIMIT_PER_HOUR } from "../../src/shared/api";
 
 // pool-workers env typing differs from declared Env; server only touches listed keys.
 const workerEnv = env as unknown as Env;
@@ -154,6 +155,37 @@ describe("submitLink service", () => {
       expect(result.code).toBe("rate_limited");
       expect(result.retryAfterSeconds).toBeGreaterThan(0);
     }
+  });
+});
+
+describe("degraded turnstile lane", () => {
+  it("accepts missing tokens under a tighter limit and still rejects bad ones", async () => {
+    const ip = "6.6.6.6";
+    const windowStart = Math.floor(Date.now() / 3_600_000) * 3_600_000;
+    await workerEnv.DB.prepare(
+      "INSERT INTO rate_limits (scope, window_start, count) VALUES (?, ?, ?)",
+    )
+      .bind(`submit:${ip}`, windowStart, DEGRADED_SUBMIT_LIMIT_PER_HOUR - 1)
+      .run();
+    const lastSlot = await submitLink(workerEnv, { url: "https://example.com/degraded" }, ip, {
+      verify: async () => false,
+    });
+    expect(lastSlot.kind).toBe("accepted");
+
+    const overLimit = await submitLink(workerEnv, { url: "https://example.com/over" }, ip, {
+      verify: async () => false,
+    });
+    expect(overLimit.kind).toBe("rejected");
+    if (overLimit.kind === "rejected") expect(overLimit.code).toBe("rate_limited");
+
+    const badToken = await submitLink(
+      workerEnv,
+      { url: "https://example.com/bad-token", turnstileToken: "forged" },
+      ip,
+      { verify: async () => false },
+    );
+    expect(badToken.kind).toBe("rejected");
+    if (badToken.kind === "rejected") expect(badToken.code).toBe("turnstile_failed");
   });
 });
 

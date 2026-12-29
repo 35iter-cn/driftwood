@@ -2,8 +2,8 @@ import { createSignal, onSettled } from "solid-js";
 import { z } from "zod";
 import type { ReportReason } from "../../shared/api";
 import { ApiError, reportPost } from "../lib/api-client";
-import { executeTurnstile } from "../lib/turnstile";
 import { t } from "../lib/i18n";
+import { executeTurnstile } from "../lib/turnstile";
 
 const REASONS: ReportReason[] = ["copyright", "inappropriate", "broken", "duplicate", "other"];
 

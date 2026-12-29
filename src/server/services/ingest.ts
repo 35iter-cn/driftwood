@@ -1,5 +1,9 @@
 import type { PostView } from "../../shared/api";
-import { SUBMIT_LIMIT_PER_HOUR, SubmitRequestSchema } from "../../shared/api";
+import {
+  DEGRADED_SUBMIT_LIMIT_PER_HOUR,
+  SUBMIT_LIMIT_PER_HOUR,
+  SubmitRequestSchema,
+} from "../../shared/api";
 import type { Env } from "../env";
 import * as db from "../infra/db";
 import { hitRateLimit } from "../infra/ratelimit";
@@ -60,9 +64,13 @@ export async function submitLink(
 
   const token = parsedInput.data.turnstileToken ?? null;
   const verify = opts.verify ?? verifyTurnstile;
-  if (!(await verify(env, token))) return { kind: "rejected", code: "turnstile_failed" };
+  // A present-but-rejected token means an active verifier said no: 403.
+  // An absent token means the widget never ran (blocked embed, JS off):
+  // accept on the degraded lane instead of locking everyone out.
+  if (!(await verify(env, token)) && token) return { kind: "rejected", code: "turnstile_failed" };
 
-  const rl = await hitRateLimit(env, `submit:${ip}`, SUBMIT_LIMIT_PER_HOUR);
+  const limit = token ? SUBMIT_LIMIT_PER_HOUR : DEGRADED_SUBMIT_LIMIT_PER_HOUR;
+  const rl = await hitRateLimit(env, `submit:${ip}`, limit);
   if (!rl.ok)
     return { kind: "rejected", code: "rate_limited", retryAfterSeconds: rl.retryAfterSeconds };
 
