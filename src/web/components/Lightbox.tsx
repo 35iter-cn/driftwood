@@ -143,7 +143,7 @@ export default function Lightbox(props: {
       <div
         ref={(el) => (stage = el)}
         tabindex={-1}
-        class="absolute inset-0 touch-none select-none outline-none"
+        class="absolute inset-0 flex items-center justify-center touch-none select-none outline-none"
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
