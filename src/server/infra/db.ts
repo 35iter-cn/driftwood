@@ -24,6 +24,7 @@ export interface PostRow {
   fail_reason: FailReason | null;
   report_count: number;
   media_skipped: number;
+  video_degraded: number;
 }
 
 export interface MediaRow {
@@ -58,6 +59,7 @@ export function toPostView(row: PostRow, mediaRows: MediaRow[]): PostView {
     failReason: row.fail_reason ?? undefined,
     media,
     mediaSkipped: row.media_skipped,
+    videoDegraded: Boolean(row.video_degraded),
   };
 }
 
@@ -101,10 +103,11 @@ export async function markReady(
     text: string | null;
     publishedAt: number | null;
     mediaSkipped: number;
+    videoDegraded: boolean;
   },
 ): Promise<void> {
   await env.DB.prepare(
-    `UPDATE posts SET status = 'ready', author_name = ?, author_handle = ?, text = ?, published_at = ?, media_skipped = ?
+    `UPDATE posts SET status = 'ready', author_name = ?, author_handle = ?, text = ?, published_at = ?, media_skipped = ?, video_degraded = ?
      WHERE id = ? AND status = 'pending'`,
   )
     .bind(
@@ -113,6 +116,7 @@ export async function markReady(
       patch.text,
       patch.publishedAt,
       patch.mediaSkipped,
+      patch.videoDegraded ? 1 : 0,
       id,
     )
     .run();

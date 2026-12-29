@@ -15,9 +15,10 @@ export async function processIngestMessage(
 
   let resolved: ResolvedPost;
   try {
+    const url = new URL(row.source_url);
     resolved = opts.resolve
       ? await opts.resolve(row.source_url)
-      : await adapterFor(new URL(row.source_url)).resolve(new URL(row.source_url));
+      : await adapterFor(url).resolve(url, { env });
   } catch (err) {
     if (err instanceof AdapterError && err.reason !== "resolver_unreachable") {
       await db.markFailed(env, postId, err.reason);
@@ -49,5 +50,6 @@ export async function processIngestMessage(
     text: resolved.text,
     publishedAt: resolved.publishedAt,
     mediaSkipped: skipped,
+    videoDegraded: resolved.videoDegraded ?? false,
   });
 }

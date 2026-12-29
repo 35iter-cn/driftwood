@@ -63,6 +63,7 @@ export const PostViewSchema = z.object({
   failReason: FailReasonSchema.nullish(),
   media: z.array(MediaViewSchema),
   mediaSkipped: z.number().int().nonnegative(),
+  videoDegraded: z.boolean(),
 });
 export type PostView = z.infer<typeof PostViewSchema>;
 
@@ -88,6 +89,7 @@ export type ReportRequest = z.infer<typeof ReportRequestSchema>;
 export const ErrorBodySchema = z.object({
   error: z.enum([
     "invalid_url",
+    "invalid_report",
     "turnstile_failed",
     "rate_limited",
     "not_found",

@@ -30,6 +30,7 @@ CREATE TABLE posts (
   media_skipped INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX idx_posts_feed ON posts(status, ingested_at DESC);
+ALTER TABLE posts ADD COLUMN video_degraded INTEGER NOT NULL DEFAULT 0;
 CREATE TABLE media (
   id TEXT PRIMARY KEY,
   post_id TEXT NOT NULL REFERENCES posts(id) ON DELETE CASCADE,

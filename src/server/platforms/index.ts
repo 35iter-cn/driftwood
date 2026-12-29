@@ -1,4 +1,5 @@
 import type { MediaKind } from "../../shared/api";
+import type { Env } from "../env";
 
 export interface ResolvedMedia {
   kind: MediaKind;
@@ -11,6 +12,7 @@ export interface ResolvedPost {
   text: string | null;
   publishedAt: number | null;
   media: ResolvedMedia[];
+  videoDegraded?: boolean;
 }
 
 export class AdapterError extends Error {
@@ -26,13 +28,14 @@ export interface PlatformAdapter {
   platform: "twitter" | "youtube" | "generic";
   match(url: URL): boolean;
   canonical(url: URL): string;
-  resolve(url: URL): Promise<ResolvedPost>;
+  resolve(url: URL, deps: { env: Env }): Promise<ResolvedPost>;
 }
 
 import { genericAdapter } from "./generic";
 import { twitterAdapter } from "./twitter";
+import { youtubeAdapter } from "./youtube";
 
-export const registry: PlatformAdapter[] = [twitterAdapter, genericAdapter];
+export const registry: PlatformAdapter[] = [twitterAdapter, youtubeAdapter, genericAdapter];
 
 export function adapterFor(url: URL): PlatformAdapter {
   for (const adapter of registry) {

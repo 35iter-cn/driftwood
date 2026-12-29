@@ -27,5 +27,15 @@
       }
     ]
   },
+  "containers": [
+    {
+      "class_name": "ResolverContainer",
+      "scheduling_policy": "durable_object",
+      "images": { "base": { "dockerfile": "./container/Dockerfile" } }
+    }
+  ],
+  "durable_objects": {
+    "bindings": [{ "name": "RESOLVER_CONTAINER", "class_name": "ResolverContainer" }]
+  },
   "triggers": { "crons": ["0 * * * *"] }
 }
