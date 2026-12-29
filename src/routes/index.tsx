@@ -1,53 +1,121 @@
 import { Title } from "@solidjs/meta";
-import { createSignal } from "solid-js";
+import { createSignal, For, onSettled, Show } from "solid-js";
+import type { PostView } from "../shared/api";
+import PlaceholderCard from "../web/components/PlaceholderCard";
+import PostCard from "../web/components/PostCard";
+import ReportDialog from "../web/components/ReportDialog";
+import SubmitCard from "../web/components/SubmitCard";
+import { fetchFeed, fetchPost } from "../web/lib/api-client";
+import { t } from "../web/lib/i18n";
+
+const POLL_INTERVAL_MS = 3_000;
+const POLL_DEADLINE_MS = 90_000;
 
 export default function TimelinePage() {
-  const [url, setUrl] = createSignal("");
-  const [status, setStatus] = createSignal<string | null>(null);
+  const [posts, setPosts] = createSignal<PostView[]>([]);
+  const [pendingIds, setPendingIds] = createSignal<string[]>([]);
+  const [failedIds, setFailedIds] = createSignal<string[]>([]);
+  const [cursor, setCursor] = createSignal<string | null>(null);
+  const [loadingMore, setLoadingMore] = createSignal(false);
+  const [reportFor, setReportFor] = createSignal<string | null>(null);
 
-  async function submit(event: Event) {
-    event.preventDefault();
-    setStatus("submitting");
+  async function loadFeed(): Promise<void> {
     try {
-      const res = await fetch("/api/links", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ url: url() }),
-      });
-      const body = (await res.json()) as {
-        error?: string;
-        id?: string;
-        post?: { status?: string };
-      };
-      if (!res.ok) throw new Error(body.error ?? String(res.status));
-      setStatus(`accepted: ${body.post?.status ?? "pending"}${body.id ? ` (${body.id})` : ""}`);
-      setUrl("");
-    } catch (err) {
-      setStatus(err instanceof Error ? err.message : String(err));
+      const page = await fetchFeed(20);
+      setPosts(page.posts);
+      setCursor(page.nextCursor ?? null);
+    } catch {
+      // feed stays empty; submit flow still works
     }
   }
+
+  async function loadMore(): Promise<void> {
+    const next = cursor();
+    if (!next || loadingMore()) return;
+    setLoadingMore(true);
+    try {
+      const page = await fetchFeed(20, next);
+      setPosts((prev) => [...prev, ...page.posts]);
+      setCursor(page.nextCursor ?? null);
+    } finally {
+      setLoadingMore(false);
+    }
+  }
+
+  function stopTracking(id: string): void {
+    setPendingIds((prev) => prev.filter((x) => x !== id));
+  }
+
+  function markFailed(id: string): void {
+    stopTracking(id);
+    setFailedIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
+  }
+
+  function pollUntilSettled(id: string): void {
+    const deadline = Date.now() + POLL_DEADLINE_MS;
+    const timer = setInterval(async () => {
+      if (Date.now() > deadline) {
+        clearInterval(timer);
+        markFailed(id);
+        return;
+      }
+      try {
+        const post = await fetchPost(id);
+        if (post.status === "pending") return;
+        clearInterval(timer);
+        stopTracking(id);
+        if (post.status === "failed") {
+          markFailed(id);
+        } else if (post.status === "ready") {
+          setPosts((prev) => [post, ...prev.filter((p) => p.id !== id)]);
+        }
+      } catch {
+        // transient poll failures are ignored until the deadline
+      }
+    }, POLL_INTERVAL_MS);
+  }
+
+  function trackSubmission(id: string): void {
+    setPendingIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
+    pollUntilSettled(id);
+  }
+
+  onSettled(() => {
+    void loadFeed();
+  });
 
   return (
     <main class="mx-auto w-full max-w-4xl space-y-4 px-4 py-6">
       <Title>Timeline — Driftwood</Title>
-      <section class="card border border-base-200 bg-base-100">
-        <div class="card-body gap-3 p-4">
-          <h2 class="text-sm font-semibold">Archive a post to the timeline</h2>
-          <form class="flex flex-col gap-2 sm:flex-row" onSubmit={submit}>
-            <input
-              class="input input-bordered grow"
-              placeholder="Paste a post link — x.com/… , youtube.com/…"
-              value={url()}
-              onInput={(e) => setUrl(e.currentTarget.value)}
-            />
-            <button class="btn btn-primary" type="submit">
-              Archive it
-            </button>
-          </form>
-          {status() && <p class="text-xs opacity-70">{status()}</p>}
+      <SubmitCard onAccepted={trackSubmission} />
+
+      <section class="space-y-3">
+        <h2 class="font-display text-base font-semibold">{t("feed.heading")}</h2>
+        <For each={failedIds()}>{(_id) => <PlaceholderCard failed />}</For>
+        <For each={pendingIds()}>{(_id) => <PlaceholderCard />}</For>
+        <Show when={posts().length === 0 && pendingIds().length === 0 && failedIds().length === 0}>
+          <p class="text-sm opacity-60">{t("feed.empty")}</p>
+        </Show>
+        <div class="timeline-rail divide-y divide-base-200">
+          <For each={posts()}>
+            {(post) => <PostCard post={post} onReport={(id) => setReportFor(id)} />}
+          </For>
         </div>
+        <Show when={cursor()}>
+          <button
+            class="btn btn-ghost btn-sm w-full"
+            type="button"
+            disabled={loadingMore()}
+            onClick={() => void loadMore()}
+          >
+            {t("feed.loadMore")}
+          </button>
+        </Show>
       </section>
-      <section class="text-sm opacity-60">Public feed lands with P-2.</section>
+
+      <Show when={reportFor()}>
+        {(id) => <ReportDialog postId={id()} onClose={() => setReportFor(null)} />}
+      </Show>
     </main>
   );
 }

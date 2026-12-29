@@ -2,6 +2,9 @@ import { z } from "zod";
 
 export const REPORT_HIDE_THRESHOLD = 1;
 export const SUBMIT_LIMIT_PER_HOUR = 10;
+// When the client widget cannot produce a token (broken or blocked embed),
+// submissions still land but on a tighter anonymous lane.
+export const DEGRADED_SUBMIT_LIMIT_PER_HOUR = 3;
 export const REPORT_LIMIT_PER_HOUR = 25;
 export const MAX_MEDIA_PER_POST = 8;
 export const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
@@ -22,7 +25,7 @@ export const FailReasonSchema = z.enum([
 ]);
 export type FailReason = z.infer<typeof FailReasonSchema>;
 
-export const MediaKindSchema = z.enum(["image", "video"]);
+export const MediaKindSchema = z.enum(["image", "video", "poster"]);
 export type MediaKind = z.infer<typeof MediaKindSchema>;
 
 export const ReportReasonSchema = z.enum([
@@ -45,6 +48,8 @@ export const MediaViewSchema = z.object({
   url: z.string(),
   contentType: z.string(),
   byteSize: z.number().int().nonnegative(),
+  width: z.number().int().positive().nullish(),
+  height: z.number().int().positive().nullish(),
 });
 export type MediaView = z.infer<typeof MediaViewSchema>;
 
@@ -63,6 +68,7 @@ export const PostViewSchema = z.object({
   failReason: FailReasonSchema.nullish(),
   media: z.array(MediaViewSchema),
   mediaSkipped: z.number().int().nonnegative(),
+  videoDegraded: z.boolean(),
 });
 export type PostView = z.infer<typeof PostViewSchema>;
 
@@ -88,6 +94,7 @@ export type ReportRequest = z.infer<typeof ReportRequestSchema>;
 export const ErrorBodySchema = z.object({
   error: z.enum([
     "invalid_url",
+    "invalid_report",
     "turnstile_failed",
     "rate_limited",
     "not_found",

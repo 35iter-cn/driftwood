@@ -8,12 +8,16 @@ import type { ParentProps } from "solid-js";
 // back to the plugin's built-in shell.
 export default function Document(props: ParentProps) {
   return (
-    <html lang="en" data-theme="light">
+    <html lang="en">
       <head>
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <link rel="icon" href="/favicon.ico" />
-        <title>Solid App</title>
+        <title>Driftwood</title>
+        {/* Resolves the theme before first paint: saved choice, else OS preference. */}
+        <script>
+          {`(function(){try{var s=localStorage.getItem("driftwood-theme");var d=s==="dark"||(s===null&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.dataset.theme=d?"dark":"light"}catch(e){document.documentElement.dataset.theme="light"}})();`}
+        </script>
         <HydrationScript />
       </head>
       <body>{props.children}</body>

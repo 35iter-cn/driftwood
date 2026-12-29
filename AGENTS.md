@@ -135,3 +135,5 @@ All tunables live in src/shared/api.ts (REPORT_HIDE_THRESHOLD, rate limits, medi
 - Unhide an entry manually: `pnpm wrangler d1 execute driftwood-db --remote --command "UPDATE posts SET status='ready', hidden_at=NULL WHERE id='<id>'"`.
 - Apply migrations locally: `pnpm wrangler d1 migrations apply driftwood-db --local`; remote adds `--remote` (CI does it on main).
 - Turnstile test keys live in `.dev.vars` (public values); production secrets via `pnpm wrangler secret put TURNSTILE_SECRET_KEY`.
+- Local YouTube resolver: `docker build -t driftwood-resolver ./container && docker run -d --name dw-resolver -p 8095:8080 driftwood-resolver`, then `RESOLVER_URL=http://localhost:8095` in `.dev.vars`. The resolver image needs ffmpeg and deno; yt-dlp requires both for current YouTube extraction.
+- Resolver transports: explicit `RESOLVER_URL` wins over the Cloudflare container binding (`ResolverContainer`). The container path is experimental until verified remotely — local container ingress proxy does not start on WSL2 Docker.
