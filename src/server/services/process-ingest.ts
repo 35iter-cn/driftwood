@@ -11,7 +11,7 @@ export async function processIngestMessage(
 ): Promise<void> {
   const postId = message.body.postId;
   const row = await db.findPostById(env, postId);
-  if (!row || row.status !== "pending") return;
+  if (row?.status !== "pending") return;
 
   let resolved: ResolvedPost;
   try {
