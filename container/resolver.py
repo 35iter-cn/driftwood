@@ -62,7 +62,11 @@ class Handler(BaseHTTPRequestHandler):
             return
         self._json(404, {"error": "not_found"})
 
-    def _download(self, url: str, max_height: int, fmt: str) -> tuple[dict | None, str, str]:
+    BOT_MARK = "Sign in to confirm"
+
+    def _download(
+        self, url: str, max_height: int, fmt: str, client: list[str] | None
+    ) -> tuple[dict | None, str, str]:
         opts = {
             "quiet": True,
             "noplaylist": True,
@@ -70,12 +74,17 @@ class Handler(BaseHTTPRequestHandler):
             "merge_output_format": "mp4",
             "outtmpl": tempfile.mkdtemp(prefix="driftwood-") + "/%(id)s.%(ext)s",
         }
+        if client:
+            opts["extractor_args"] = {"youtube": {"player_client": client}}
         try:
             with yt_dlp.YoutubeDL(opts) as ydl:
                 info = ydl.extract_info(url, download=True)
                 path = ydl.prepare_filename(info)
         except yt_dlp.utils.DownloadError as err:
-            return None, "", str(err)[:300]
+            message = str(err)
+            if self.BOT_MARK in message:
+                return None, "", "bot_check"
+            return None, "", message[:300]
         if not os.path.exists(path):
             return None, "", "missing output"
         return info, path, ""
@@ -103,27 +112,44 @@ class Handler(BaseHTTPRequestHandler):
         # worker applies its own skip-and-label rule.
         fallback: tuple[dict | None, str] = (None, "")
         last_error = ""
-        for height in sorted({max_height, 720, 480, 360}, reverse=True):
-            for fmt in (f"bv*[height<={height}]+ba/b[height<={height}]", f"b[height<={height}]"):
-                info, path, error = self._download(url, height, fmt)
-                if info is None:
-                    last_error = error or last_error
+        chosen: tuple[dict | None, str] | None = None
+        # Datacenter IPs get the YouTube bot check on the default player
+        # client; alternate clients answer it without cookies.
+        for client in (None, ["tv"], ["web_embedded"]):
+            hit_bot = False
+            for height in sorted({max_height, 720, 480, 360}, reverse=True):
+                for fmt in (
+                    f"bv*[height<={height}]+ba/b[height<={height}]",
+                    f"b[height<={height}]",
+                ):
+                    info, path, error = self._download(url, height, fmt, client)
+                    if info is None:
+                        if error == "bot_check":
+                            hit_bot = True
+                            break
+                        last_error = error or last_error
+                        continue
+                    size = os.path.getsize(path)
+                    if size <= max_bytes:
+                        chosen = (info, path)
+                        break
+                    if not fallback[1] or size < os.path.getsize(fallback[1]):
+                        fallback = (info, path)
+                else:
                     continue
-                size = os.path.getsize(path)
-                if size <= max_bytes:
-                    chosen_info, chosen_path = info, path
-                    break
-                if fallback[1] == "" or size < os.path.getsize(fallback[1]):
-                    fallback = (info, path)
+                break
             else:
                 continue
+            if hit_bot and chosen is None:
+                continue
             break
-        else:
-            chosen_info, chosen_path = fallback
 
-        if not chosen_path:
+        if chosen is None and fallback[1]:
+            chosen = fallback
+        if chosen is None or not chosen[1]:
             self._json(422, {"error": "unresolvable", "detail": last_error or "missing output"})
             return
+        chosen_info, chosen_path = chosen
 
         token = uuid.uuid4().hex
         with LOCK:

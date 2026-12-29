@@ -30,7 +30,7 @@ function videoId(url: URL): string | null {
 }
 
 function authSuffix(env: Env, separator: "?" | "&"): string {
-  return env.RESOLVER_TOKEN ? `${separator}token=${encodeURIComponent(env.RESOLVER_TOKEN)}` : "";
+  return env.RESOLVER_TOKEN ? `${separator}t=${encodeURIComponent(env.RESOLVER_TOKEN)}` : "";
 }
 
 async function callResolver(env: Env, resolveUrl: string, id: string): Promise<Response> {
@@ -38,11 +38,18 @@ async function callResolver(env: Env, resolveUrl: string, id: string): Promise<R
   // An explicit RESOLVER_URL wins over the container binding: it is the override
   // for local development, tests, and any non-container deployment.
   if (env.RESOLVER_URL) {
-    return fetch(`${env.RESOLVER_URL.replace(/\/$/, "")}/resolve${authSuffix(env, "?")}`, {
-      method: "POST",
-      headers: { "content-type": "application/json", "user-agent": USER_AGENT },
-      body,
-    });
+    const target = `${env.RESOLVER_URL.replace(/\/$/, "")}/resolve${authSuffix(env, "?")}`;
+    try {
+      const res = await fetch(target, {
+        method: "POST",
+        headers: { "content-type": "application/json", "user-agent": USER_AGENT },
+        body,
+      });
+      return res;
+    } catch (err) {
+      console.log("resolver-fetch-error", String(err));
+      throw err;
+    }
   }
   if (env.RESOLVER_CONTAINER) {
     const stub = env.RESOLVER_CONTAINER.getByName("resolver");
@@ -92,8 +99,11 @@ export const youtubeAdapter: PlatformAdapter = {
     // The resolver serves merged files at relative paths; workerd fetch has no
     // base URL, so join them against the configured resolver origin here.
     const base = deps.env.RESOLVER_URL?.replace(/\/$/, "") ?? "";
-    const token = authSuffix(deps.env, "&");
-    const join = (url: string): string => (url.startsWith("http") ? url : `${base}${url}${token}`);
+    const join = (url: string): string => {
+      if (url.startsWith("http")) return url;
+      const full = `${base}${url}`;
+      return `${full}${authSuffix(deps.env, full.includes("?") ? "&" : "?")}`;
+    };
     return {
       authorName: data.author ?? null,
       authorHandle: null,
