@@ -96,7 +96,7 @@ export default function LazyVideo(props: {
             preload="metadata"
             poster={props.poster}
             src={props.url}
-            class="tap-scale absolute inset-0 h-full w-full cursor-pointer bg-neutral object-contain"
+            class="absolute inset-0 h-full w-full cursor-pointer bg-neutral object-contain"
             onClick={() => {
               hapticTick();
               if (reduced && video?.paused) void video.play().catch(() => undefined);

@@ -40,22 +40,6 @@ select {
   }
 }
 
-.tap-scale {
-  transition: transform 120ms ease-out;
-}
-
-.tap-scale:active {
-  transform: scale(0.98);
-}
-
-button {
-  transition: transform 120ms ease-out;
-}
-
-button:active {
-  transform: scale(0.98);
-}
-
 footer {
   padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));
 }

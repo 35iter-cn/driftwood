@@ -35,7 +35,7 @@ export default function MediaCarousel(props: {
     <div class="group relative">
       <fieldset
         ref={(el) => (track = el)}
-        class="no-scrollbar flex w-full snap-x snap-proximity overflow-x-auto rounded-xl"
+        class="no-scrollbar flex w-full snap-x snap-proximity gap-2 overflow-x-auto rounded-xl"
         onScroll={onScroll}
         onKeyDown={onKey}
       >
@@ -65,7 +65,7 @@ export default function MediaCarousel(props: {
                   decoding="async"
                   alt=""
                   draggable={false}
-                  class="tap-scale pointer-events-none block h-auto w-full select-none"
+                  class="pointer-events-none block h-auto w-full select-none"
                 />
               </button>
             </HapticWrap>
