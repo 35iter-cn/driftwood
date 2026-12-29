@@ -17,7 +17,6 @@ export default function Lightbox(props: {
   const [scale, setScale] = createSignal(SCALE_MIN);
   const [pan, setPan] = createSignal({ x: 0, y: 0 });
   const [drag, setDrag] = createSignal(0);
-  const [dragging, setDragging] = createSignal(false);
   const [exit, setExit] = createSignal<{ idx: number; dir: number } | null>(null);
   const [enterFrom, setEnterFrom] = createSignal<number>(0);
   let stage: HTMLDivElement | undefined;
@@ -54,7 +53,6 @@ export default function Lightbox(props: {
   }
 
   function springBack(): void {
-    setDragging(false);
     const node = stage?.firstElementChild as HTMLElement | undefined;
     node?.classList.add("lb-slide");
     setDrag(0);
@@ -124,7 +122,6 @@ export default function Lightbox(props: {
     if (pointers.size === 2) {
       pinch = { distance: distance(), scale: scale() };
       single = null;
-      setDragging(false);
     } else if (pointers.size === 1) {
       single = {
         x: event.clientX,
@@ -150,7 +147,6 @@ export default function Lightbox(props: {
         setPan(clampPan({ x: single.panX + dx, y: single.panY + (event.clientY - single.y) }));
         return;
       }
-      setDragging(true);
       const node = stage?.firstElementChild as HTMLElement | undefined;
       node?.classList.remove("lb-slide");
       setDrag(rubber(dx));
@@ -171,7 +167,6 @@ export default function Lightbox(props: {
     const dy = event.clientY - start.y;
     if (Math.abs(dx) <= 8 && Math.abs(dy) <= 8) {
       if (event.target === stage) props.onClose();
-      setDragging(false);
       setDrag(0);
       return;
     }
