@@ -40,22 +40,20 @@ export default function SubmitCard(props: { onAccepted: (id: string) => void }) 
   }
 
   return (
-    <section class="card border border-base-200 bg-base-100">
-      <div class="card-body gap-3 p-4">
-        <h2 class="text-sm font-semibold">{t("submit.title")}</h2>
-        <form class="submit-form flex flex-col gap-2 sm:flex-row" onSubmit={onSubmit}>
-          <input
-            class="input input-bordered grow"
-            placeholder={t("submit.placeholder")}
-            value={url()}
-            onInput={(e) => setUrl(e.currentTarget.value)}
-          />
-          <button class="btn btn-primary" type="submit" disabled={busy()}>
-            {t("submit.button")}
-          </button>
-        </form>
-        {notice() && <p class="text-sm text-muted">{notice()}</p>}
-      </div>
+    <section class="flex flex-col gap-2">
+      <h2 class="font-display text-lg font-semibold">{t("submit.title")}</h2>
+      <form class="submit-form flex flex-col gap-2 sm:flex-row" onSubmit={onSubmit}>
+        <input
+          class="input input-bordered grow"
+          placeholder={t("submit.placeholder")}
+          value={url()}
+          onInput={(e) => setUrl(e.currentTarget.value)}
+        />
+        <button class="btn btn-primary" type="submit" disabled={busy()}>
+          {t("submit.button")}
+        </button>
+      </form>
+      {notice() && <p class="text-sm text-muted">{notice()}</p>}
     </section>
   );
 }

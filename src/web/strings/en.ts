@@ -55,6 +55,10 @@ export const en = {
   "carousel.previous": "Previous image",
   "carousel.next": "Next image",
   "lightbox.close": "Close preview",
+  "menu.more": "More actions",
+  "menu.copyDetail": "Copy detail link",
+  "menu.copyOriginal": "Copy original link",
+  "menu.copied": "Copied",
   "media.soundOn": "Sound on",
   "media.soundOff": "Sound off",
 } as const;

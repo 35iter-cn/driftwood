@@ -1,4 +1,5 @@
-import { createSignal, For, Show } from "solid-js";
+import { createSignal, For } from "solid-js";
+
 import type { MediaView } from "../../shared/api";
 import { t } from "../lib/i18n";
 import HapticWrap from "./HapticWrap";
@@ -34,7 +35,7 @@ export default function MediaCarousel(props: {
     <div class="group relative">
       <fieldset
         ref={(el) => (track = el)}
-        class="no-scrollbar flex w-full snap-x snap-mandatory overflow-x-auto rounded-xl"
+        class="no-scrollbar flex w-full snap-x snap-proximity overflow-x-auto rounded-xl"
         onScroll={onScroll}
         onKeyDown={onKey}
       >
@@ -88,26 +89,6 @@ export default function MediaCarousel(props: {
       >
         ›
       </button>
-
-      <Show when={props.images.length > 1}>
-        <div class="mt-2 flex justify-center gap-1.5">
-          <For each={props.images}>
-            {(_, i) => (
-              <button
-                type="button"
-                class="flex h-6 w-6 items-center justify-center"
-                aria-label={`${i() + 1} / ${props.images.length}`}
-                aria-current={i() === index() ? "true" : undefined}
-                onClick={() => step(i())}
-              >
-                <span
-                  class={`h-1.5 w-1.5 rounded-full ${i() === index() ? "bg-accent" : "bg-base-300"}`}
-                />
-              </button>
-            )}
-          </For>
-        </div>
-      </Show>
     </div>
   );
 }

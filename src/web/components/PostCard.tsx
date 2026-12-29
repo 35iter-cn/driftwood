@@ -5,6 +5,7 @@ import HapticWrap from "./HapticWrap";
 import LazyVideo from "./LazyVideo";
 import Lightbox from "./Lightbox";
 import MediaCarousel from "./MediaCarousel";
+import MenuButton from "./MenuButton";
 
 export default function PostCard(props: {
   post: PostView;
@@ -119,13 +120,29 @@ export default function PostCard(props: {
           >
             ↗ {t("card.original")}
           </a>
-          <button
-            class="btn btn-ghost btn-sm"
-            type="button"
-            onClick={() => props.onReport?.(props.post.id)}
-          >
-            ⚑ {t("card.report")}
-          </button>
+          <div class="flex items-center gap-1">
+            <MenuButton
+              items={[
+                {
+                  key: "detail",
+                  label: t("menu.copyDetail"),
+                  run: () => navigator.clipboard.writeText(`${location.origin}/p/${props.post.id}`),
+                },
+                {
+                  key: "original",
+                  label: t("menu.copyOriginal"),
+                  run: () => navigator.clipboard.writeText(props.post.sourceUrl),
+                },
+              ]}
+            />
+            <button
+              class="btn btn-ghost btn-sm"
+              type="button"
+              onClick={() => props.onReport?.(props.post.id)}
+            >
+              ⚑ {t("card.report")}
+            </button>
+          </div>
         </footer>
       </div>
 

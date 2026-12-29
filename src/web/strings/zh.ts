@@ -54,6 +54,10 @@ export const zh: Record<StringKey, string> = {
   "carousel.previous": "上一张图",
   "carousel.next": "下一张图",
   "lightbox.close": "关闭预览",
+  "menu.more": "更多操作",
+  "menu.copyDetail": "复制详情链接",
+  "menu.copyOriginal": "复制原帖链接",
+  "menu.copied": "已复制",
   "media.soundOn": "声音开",
   "media.soundOff": "声音关",
 };

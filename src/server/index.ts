@@ -6,6 +6,7 @@ import { configRoute } from "./routes/config";
 import { linksRoute } from "./routes/links";
 import { postsRoute } from "./routes/posts";
 import { reportsRoute } from "./routes/reports";
+import { buildOgTags } from "./services/og";
 import { processIngestMessage } from "./services/process-ingest";
 
 export { ResolverContainer } from "./resolver-do";
@@ -25,6 +26,19 @@ const server = {
   async fetch(req: Request, env: Env, ctx: ExecutionContext) {
     const url = new URL(req.url);
     if (url.pathname.startsWith("/api/")) return app.fetch(req, env, ctx);
+    const detail = /^\/p\/([^/]+)$/.exec(url.pathname);
+    if (detail && req.headers.get("accept")?.includes("text/html")) {
+      const res = await env.ASSETS.fetch(req);
+      const og = await buildOgTags(env, decodeURIComponent(detail[1]), url.origin);
+      if (!og) return res;
+      const html = (await res.text())
+        .replace("<title>Driftwood</title>", `<title>${og.title}</title>`)
+        .replace("</head>", `${og.tags}\n</head>`);
+      const headers = new Headers(res.headers);
+      headers.set("content-type", "text/html; charset=utf-8");
+      headers.set("cache-control", "public, max-age=0, must-revalidate");
+      return new Response(html, { status: res.status, headers });
+    }
     return env.ASSETS.fetch(req);
   },
 
