@@ -2,7 +2,12 @@ import { createSignal, For, onCleanup, Show } from "solid-js";
 import { hapticTick } from "../lib/haptics";
 import { t } from "../lib/i18n";
 
-export type MenuItem = { key: string; label: string; run: () => Promise<void> | void };
+export type MenuItem = {
+  key: string;
+  label: string;
+  run: () => Promise<void> | void;
+  feedback?: boolean;
+};
 
 export default function MenuButton(props: { items: MenuItem[] }) {
   const [open, setOpen] = createSignal(false);
@@ -24,8 +29,10 @@ export default function MenuButton(props: { items: MenuItem[] }) {
   async function activate(item: MenuItem): Promise<void> {
     close();
     await item.run();
-    setCopied(item.key);
-    setTimeout(() => setCopied(null), 1500);
+    if (item.feedback) {
+      setCopied(item.key);
+      setTimeout(() => setCopied(null), 1500);
+    }
   }
 
   const toggle = (): void => {
@@ -50,7 +57,7 @@ export default function MenuButton(props: { items: MenuItem[] }) {
       <button
         type="button"
         aria-label={t("menu.more")}
-        class="btn btn-ghost btn-sm min-h-11 min-w-11"
+        class="btn btn-circle h-11 w-11"
         onClick={toggle}
       >
         ⋯

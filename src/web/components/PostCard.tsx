@@ -126,22 +126,22 @@ export default function PostCard(props: {
                 {
                   key: "detail",
                   label: t("menu.copyDetail"),
+                  feedback: true,
                   run: () => navigator.clipboard.writeText(`${location.origin}/p/${props.post.id}`),
                 },
                 {
                   key: "original",
                   label: t("menu.copyOriginal"),
+                  feedback: true,
                   run: () => navigator.clipboard.writeText(props.post.sourceUrl),
+                },
+                {
+                  key: "report",
+                  label: t("card.report"),
+                  run: () => props.onReport?.(props.post.id),
                 },
               ]}
             />
-            <button
-              class="btn btn-ghost btn-sm"
-              type="button"
-              onClick={() => props.onReport?.(props.post.id)}
-            >
-              ⚑ {t("card.report")}
-            </button>
           </div>
         </footer>
       </div>
