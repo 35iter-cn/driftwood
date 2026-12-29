@@ -19,20 +19,28 @@ export interface StoredMedia {
   position: number;
 }
 
+export type FetchLike = (url: string) => Promise<Response>;
+
 export async function storeMedia(
   env: Env,
   postId: string,
   ref: ResolvedMedia,
   position: number,
+  fetchImpl: FetchLike = (url) => fetch(url),
 ): Promise<StoredMedia | null> {
   const maxBytes = ref.kind === "image" ? MAX_IMAGE_BYTES : MAX_VIDEO_BYTES;
-  let res: Response;
-  try {
-    res = await fetch(ref.url);
-  } catch {
-    return null;
+  // One retry: a transient resolver hiccup must not silently drop media.
+  let res: Response | null = null;
+  for (let attempt = 0; attempt < 2 && !res; attempt++) {
+    if (attempt > 0) await new Promise((resolve) => setTimeout(resolve, 300));
+    try {
+      const candidate = await fetchImpl(ref.url);
+      if (candidate.ok && candidate.body) res = candidate;
+    } catch {
+      /* retry or give up below */
+    }
   }
-  if (!res.ok || !res.body) return null;
+  if (!res || !res.body) return null;
 
   const contentType = (res.headers.get("content-type") ?? "").split(";")[0].trim();
   const reader = res.body.getReader();

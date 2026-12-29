@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MAX_VIDEO_BYTES } from "../../shared/api";
 import type { Env } from "../env";
 import { AdapterError, type PlatformAdapter, type ResolvedPost } from "./index";
 import { USER_AGENT } from "./user-agent";
@@ -25,7 +26,7 @@ function videoId(url: URL): string | null {
 }
 
 async function callResolver(env: Env, resolveUrl: string, id: string): Promise<Response> {
-  const body = JSON.stringify({ url: resolveUrl, maxHeight: 1080 });
+  const body = JSON.stringify({ url: resolveUrl, maxHeight: 1080, maxBytes: MAX_VIDEO_BYTES });
   // An explicit RESOLVER_URL wins over the container binding: it is the override
   // for local development, tests, and any non-container deployment.
   if (env.RESOLVER_URL) {

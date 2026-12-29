@@ -10,6 +10,7 @@ import yt_dlp
 FILES: dict[str, str] = {}
 LOCK = threading.Lock()
 PORT = int(os.environ.get("RESOLVER_PORT", "8080"))
+DEFAULT_MAX_BYTES = 64 * 1024 * 1024
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -34,15 +35,37 @@ class Handler(BaseHTTPRequestHandler):
             if not path or not os.path.exists(path):
                 self._json(404, {"error": "expired"})
                 return
-            self.send_response(200)
-            self.send_header("content-type", "video/mp4")
-            self.send_header("content-length", str(os.path.getsize(path)))
-            self.end_headers()
-            with open(path, "rb") as fh:
-                while chunk := fh.read(64 * 1024):
-                    self.wfile.write(chunk)
+            try:
+                size = os.path.getsize(path)
+                self.send_response(200)
+                self.send_header("content-type", "video/mp4")
+                self.send_header("content-length", str(size))
+                self.end_headers()
+                with open(path, "rb") as fh:
+                    while chunk := fh.read(64 * 1024):
+                        self.wfile.write(chunk)
+            except (BrokenPipeError, ConnectionResetError):
+                pass
             return
         self._json(404, {"error": "not_found"})
+
+    def _download(self, url: str, max_height: int, fmt: str) -> tuple[dict | None, str, str]:
+        opts = {
+            "quiet": True,
+            "noplaylist": True,
+            "format": fmt,
+            "merge_output_format": "mp4",
+            "outtmpl": tempfile.mkdtemp(prefix="driftwood-") + "/%(id)s.%(ext)s",
+        }
+        try:
+            with yt_dlp.YoutubeDL(opts) as ydl:
+                info = ydl.extract_info(url, download=True)
+                path = ydl.prepare_filename(info)
+        except yt_dlp.utils.DownloadError as err:
+            return None, "", str(err)[:300]
+        if not os.path.exists(path):
+            return None, "", "missing output"
+        return info, path, ""
 
     def do_POST(self) -> None:
         if self.path != "/resolve":
@@ -56,32 +79,46 @@ class Handler(BaseHTTPRequestHandler):
             return
         url = request.get("url") or ""
         max_height = int(request.get("maxHeight") or 1080)
-        opts = {
-            "quiet": True,
-            "noplaylist": True,
-            "format": f"bv*[height<={max_height}]+ba/b[height<={max_height}]",
-            "merge_output_format": "mp4",
-            "outtmpl": tempfile.mkdtemp(prefix="driftwood-") + "/%(id)s.%(ext)s",
-        }
-        try:
-            with yt_dlp.YoutubeDL(opts) as ydl:
-                info = ydl.extract_info(url, download=True)
-                path = ydl.prepare_filename(info)
-        except yt_dlp.utils.DownloadError as err:
-            self._json(422, {"error": "unresolvable", "detail": str(err)[:300]})
+        max_bytes = int(request.get("maxBytes") or DEFAULT_MAX_BYTES)
+
+        # YouTube serves some videos only through throttled/protected variants;
+        # walk a height ladder top-down and answer with the first variant that
+        # fits the byte cap; if none fit, hand back the smallest one so the
+        # worker applies its own skip-and-label rule.
+        fallback: tuple[dict | None, str] = (None, "")
+        last_error = ""
+        for height in sorted({max_height, 720, 480, 360}, reverse=True):
+            for fmt in (f"bv*[height<={height}]+ba/b[height<={height}]", f"b[height<={height}]"):
+                info, path, error = self._download(url, height, fmt)
+                if info is None:
+                    last_error = error or last_error
+                    continue
+                size = os.path.getsize(path)
+                if size <= max_bytes:
+                    chosen_info, chosen_path = info, path
+                    break
+                if fallback[1] == "" or size < os.path.getsize(fallback[1]):
+                    fallback = (info, path)
+            else:
+                continue
+            break
+        else:
+            chosen_info, chosen_path = fallback
+
+        if not chosen_path:
+            self._json(422, {"error": "unresolvable", "detail": last_error or "missing output"})
             return
-        if not os.path.exists(path):
-            self._json(422, {"error": "unresolvable", "detail": "missing output"})
-            return
+
         token = uuid.uuid4().hex
         with LOCK:
-            FILES[token] = path
+            FILES[token] = chosen_path
         self._json(
             200,
             {
-                "title": info.get("title"),
-                "author": info.get("uploader") or info.get("channel"),
-                "durationSeconds": info.get("duration"),
+                "title": chosen_info.get("title"),
+                "author": chosen_info.get("uploader") or chosen_info.get("channel"),
+                "durationSeconds": chosen_info.get("duration"),
+                "size": os.path.getsize(chosen_path),
                 "streams": [
                     {"kind": "video", "mime": "video/mp4", "url": f"/file/{token}"},
                 ],
