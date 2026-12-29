@@ -96,7 +96,7 @@ export default function TimelinePage() {
         <Show when={posts().length === 0 && pendingIds().length === 0 && failedIds().length === 0}>
           <p class="text-sm opacity-60">{t("feed.empty")}</p>
         </Show>
-        <div class="timeline-rail divide-y divide-base-200">
+        <div class="divide-y divide-base-200">
           <For each={posts()}>
             {(post) => <PostCard post={post} onReport={(id) => setReportFor(id)} />}
           </For>

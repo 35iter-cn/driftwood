@@ -68,7 +68,7 @@ export default function ReportDialog(props: { postId: string; onClose: () => voi
           {t("report.title")}
         </h3>
         <p class="text-xs opacity-60 mt-1">{t("report.hint")}</p>
-        <fieldset class="mt-3 space-y-0.5">
+        <fieldset class="mt-3 flex flex-col gap-2">
           <legend class="sr-only">Reason</legend>
           {REASONS.map((r) => (
             <label class="label justify-start gap-2 cursor-pointer py-1.5">
@@ -84,7 +84,7 @@ export default function ReportDialog(props: { postId: string; onClose: () => voi
           ))}
         </fieldset>
         <textarea
-          class="textarea textarea-bordered w-full mt-2 text-sm"
+          class="textarea textarea-bordered w-full mt-2"
           rows={3}
           placeholder={t("report.note")}
           value={note()}

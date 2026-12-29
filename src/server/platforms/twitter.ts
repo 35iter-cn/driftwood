@@ -13,7 +13,16 @@ const FxTweetSchema = z.object({
   media: z
     .object({
       photos: z.array(z.object({ url: z.string().optional() })).optional(),
-      videos: z.array(z.object({ url: z.string().optional() })).optional(),
+      videos: z
+        .array(
+          z.object({
+            url: z.string().optional(),
+            thumbnail_url: z.string().optional(),
+            width: z.number().int().positive().optional(),
+            height: z.number().int().positive().optional(),
+          }),
+        )
+        .optional(),
     })
     .optional(),
 });
@@ -48,8 +57,15 @@ export const twitterAdapter: PlatformAdapter = {
         media.push({ kind: "image", url: photo.url });
     }
     for (const video of tweet.media?.videos ?? []) {
-      if (video.url && media.length < MAX_MEDIA_PER_POST)
-        media.push({ kind: "video", url: video.url });
+      if (!video.url || media.length >= MAX_MEDIA_PER_POST) continue;
+      media.push({
+        kind: "video",
+        url: video.url,
+        width: video.width,
+        height: video.height,
+      });
+      if (video.thumbnail_url && media.length < MAX_MEDIA_PER_POST)
+        media.push({ kind: "poster", url: video.thumbnail_url });
     }
 
     const text = tweet.text ? tweet.text.slice(0, TEXT_CAP_CHARS) : null;

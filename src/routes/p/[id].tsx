@@ -44,7 +44,7 @@ export default function PostPage() {
       <Show when={post()}>
         {(entry) => (
           <>
-            <PostCard post={entry()} onReport={() => setReporting(true)} />
+            <PostCard post={entry()} detail onReport={() => setReporting(true)} />
             <dl class="grid grid-cols-1 gap-y-1 text-xs opacity-50 sm:grid-cols-2">
               <div class="flex justify-between gap-2">
                 <dt>{t("detail.archivedAt")}</dt>

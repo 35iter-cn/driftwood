@@ -51,4 +51,9 @@ export const zh: Record<StringKey, string> = {
   "err.rate_limited": "当前连接提交过多，请稍后再试。",
   "err.not_found": "该链接下没有可存档的内容。",
   "card.mediaSkipped": "转储时跳过了 {n} 个媒体项。",
+  "carousel.previous": "上一张图",
+  "carousel.next": "下一张图",
+  "lightbox.close": "关闭预览",
+  "media.soundOn": "声音开",
+  "media.soundOff": "声音关",
 };

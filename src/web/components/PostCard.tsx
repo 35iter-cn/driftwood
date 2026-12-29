@@ -1,28 +1,48 @@
-import { For } from "solid-js";
+import { createSignal, For, Show } from "solid-js";
 import type { PostView } from "../../shared/api";
 import { t, useLocale } from "../lib/i18n";
+import HapticWrap from "./HapticWrap";
 import LazyVideo from "./LazyVideo";
+import Lightbox from "./Lightbox";
+import MediaCarousel from "./MediaCarousel";
 
-export default function PostCard(props: { post: PostView; onReport?: (id: string) => void }) {
+export default function PostCard(props: {
+  post: PostView;
+  onReport?: (id: string) => void;
+  detail?: boolean;
+}) {
   const [locale] = useLocale();
-  const visibleMedia = () => props.post.media.filter((m) => m.kind !== "poster");
-  const posterUrl = () => props.post.media.find((m) => m.kind === "poster")?.url;
+  const [lightboxAt, setLightboxAt] = createSignal<number | null>(null);
+  const images = () => props.post.media.filter((m) => m.kind === "image");
+  const videos = () => props.post.media.filter((m) => m.kind === "video");
+  const posters = () => props.post.media.filter((m) => m.kind === "poster");
+
+  const dateLabel = (): string =>
+    new Intl.DateTimeFormat(locale() === "zh" ? "zh-CN" : "en-US", {
+      year: "2-digit",
+      month: "numeric",
+      day: "numeric",
+    }).format(new Date(props.post.publishedAt as number));
+
   return (
     <article class="timeline-item">
       <div class="flex flex-col gap-3">
-        <header class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-full bg-neutral text-neutral-content flex items-center justify-center font-semibold shrink-0">
+        <a
+          href={`/p/${props.post.id}`}
+          class="flex items-center gap-3 rounded-md focus-visible:outline-2 focus-visible:outline-accent"
+        >
+          <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-neutral font-semibold text-neutral-content">
             {(props.post.authorName ?? "?").slice(0, 1).toUpperCase()}
-          </div>
-          <div class="grow min-w-0">
-            <div class="font-semibold leading-tight truncate">
+          </span>
+          <span class="grow min-w-0">
+            <span class="block font-semibold leading-tight truncate">
               {props.post.authorName ?? "unknown"}
-            </div>
-            <div class="text-xs opacity-60">
+            </span>
+            <span class="block text-xs opacity-60">
               {props.post.authorHandle ? `@${props.post.authorHandle} · ` : ""}
               <span class="badge badge-outline badge-xs align-middle">{props.post.platform}</span>
-            </div>
-          </div>
+            </span>
+          </span>
           {props.post.publishedAt && (
             <time
               class="text-xs opacity-50"
@@ -31,43 +51,55 @@ export default function PostCard(props: { post: PostView; onReport?: (id: string
                 dateStyle: "long",
               }).format(new Date(props.post.publishedAt))}
             >
-              {new Intl.DateTimeFormat(locale() === "zh" ? "zh-CN" : "en-US", {
-                year: "2-digit",
-                month: "numeric",
-                day: "numeric",
-              }).format(new Date(props.post.publishedAt))}
+              {dateLabel()}
             </time>
           )}
-        </header>
+        </a>
 
         {props.post.text && (
           <p class="text-[15px] leading-relaxed whitespace-pre-wrap">{props.post.text}</p>
         )}
 
-        <For each={visibleMedia()}>
-          {(m) =>
-            m.kind === "video" ? (
-              <figure class="relative rounded-xl overflow-hidden m-0">
+        {props.detail ? (
+          <>
+            <For each={images()}>
+              {(m) => (
+                <img src={m.url} loading="lazy" decoding="async" alt="" class="w-full rounded-xl" />
+              )}
+            </For>
+            <For each={videos()}>
+              {(v, i) => (
                 <LazyVideo
-                  url={m.url}
-                  poster={posterUrl()}
-                  width={m.width ?? undefined}
-                  height={m.height ?? undefined}
+                  url={v.url}
+                  poster={posters()[i()]?.url}
+                  width={v.width ?? undefined}
+                  height={v.height ?? undefined}
+                  detail
                 />
-                <figcaption class="absolute bottom-2 left-2 badge badge-neutral badge-sm">
-                  {t("card.archivedVideo")}
-                </figcaption>
-              </figure>
-            ) : (
-              <figure class="relative rounded-xl overflow-hidden bg-base-200 m-0">
-                <img src={m.url} loading="lazy" decoding="async" alt="" class="w-full" />
-                <figcaption class="absolute bottom-2 left-2 badge badge-neutral badge-sm">
-                  {t("card.archivedVideo")}
-                </figcaption>
-              </figure>
-            )
-          }
-        </For>
+              )}
+            </For>
+          </>
+        ) : (
+          <>
+            <Show when={images().length > 0}>
+              <MediaCarousel images={images()} onOpen={(i) => setLightboxAt(i)} />
+            </Show>
+            <For each={videos()}>
+              {(v, i) => (
+                <figure class="relative m-0 overflow-hidden rounded-xl">
+                  <HapticWrap>
+                    <LazyVideo
+                      url={v.url}
+                      poster={posters()[i()]?.url}
+                      width={v.width ?? undefined}
+                      height={v.height ?? undefined}
+                    />
+                  </HapticWrap>
+                </figure>
+              )}
+            </For>
+          </>
+        )}
 
         {props.post.videoDegraded && (
           <p class="text-xs opacity-70">⚠ {t("card.videoNotArchived")}</p>
@@ -96,6 +128,10 @@ export default function PostCard(props: { post: PostView; onReport?: (id: string
           </button>
         </footer>
       </div>
+
+      {lightboxAt() !== null && (
+        <Lightbox images={images()} start={lightboxAt() ?? 0} onClose={() => setLightboxAt(null)} />
+      )}
     </article>
   );
 }

@@ -52,6 +52,11 @@ export const en = {
   "err.rate_limited": "Too many submissions from this connection. Try again later.",
   "err.not_found": "Nothing at that link could be archived.",
   "card.mediaSkipped": "{n} media items were skipped while archiving.",
+  "carousel.previous": "Previous image",
+  "carousel.next": "Next image",
+  "lightbox.close": "Close preview",
+  "media.soundOn": "Sound on",
+  "media.soundOff": "Sound off",
 } as const;
 
 export type StringKey = keyof typeof en;
