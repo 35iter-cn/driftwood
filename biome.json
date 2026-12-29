@@ -38,12 +38,7 @@
   },
   "overrides": [
     {
-      "includes": [
-        ".wrangler/**",
-        "dist/**",
-        ".dryrun/**",
-        "file-routes.d.ts"
-      ],
+      "includes": [".wrangler/**", "dist/**", ".dryrun/**", "file-routes.d.ts"],
       "linter": {
         "enabled": false
       },
