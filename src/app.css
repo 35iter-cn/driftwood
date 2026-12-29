@@ -5,6 +5,35 @@
     dark --prefersdark;
 }
 
+/* Display voice for the wordmark and section headings; body stays sans. */
+@theme {
+  --font-display:
+    "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
+}
+
+/* The timeline is a real sequence: one continuous rail with a node per entry
+   and hairline separators instead of identical boxed cards. */
+.timeline-rail {
+  border-left: 1px solid var(--color-base-200);
+  padding-left: 1.25rem;
+}
+
+.timeline-item {
+  position: relative;
+  padding-block: 1.25rem;
+}
+
+.timeline-item::before {
+  content: "";
+  position: absolute;
+  left: calc(-1.25rem - 4px);
+  top: 1.6rem;
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background: var(--color-accent);
+}
+
 /* Driftwood token set over the daisyUI base themes: misty paper and deep
    pine surfaces, weathered-oak primary, water-teal accent. Overrides sit on
    html[data-theme] so they outrank the plugin's :root declarations and stay

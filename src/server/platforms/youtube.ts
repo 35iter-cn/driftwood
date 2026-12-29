@@ -14,7 +14,11 @@ const ResolverResponseSchema = z.object({
   title: z.string().nullish(),
   author: z.string().nullish(),
   durationSeconds: z.number().nullish(),
-  streams: z.array(z.object({ kind: z.literal("video"), mime: z.string(), url: z.string() })),
+  width: z.number().int().positive().nullish(),
+  height: z.number().int().positive().nullish(),
+  streams: z.array(
+    z.object({ kind: z.enum(["video", "poster"]), mime: z.string(), url: z.string() }),
+  ),
 });
 
 function videoId(url: URL): string | null {
@@ -84,15 +88,22 @@ export const youtubeAdapter: PlatformAdapter = {
     // The resolver serves merged files at relative paths; workerd fetch has no
     // base URL, so join them against the configured resolver origin here.
     const base = deps.env.RESOLVER_URL?.replace(/\/$/, "") ?? "";
+    const join = (url: string): string => (url.startsWith("http") ? url : `${base}${url}`);
     return {
       authorName: data.author ?? null,
       authorHandle: null,
       text: data.title ?? null,
       publishedAt: null,
-      media: data.streams.map((s) => ({
-        kind: "video" as const,
-        url: s.url.startsWith("http") ? s.url : `${base}${s.url}`,
-      })),
+      media: data.streams.map((s) =>
+        s.kind === "poster"
+          ? { kind: "poster" as const, url: join(s.url) }
+          : {
+              kind: "video" as const,
+              url: join(s.url),
+              width: data.width ?? undefined,
+              height: data.height ?? undefined,
+            },
+      ),
       videoDegraded: false,
     };
   },

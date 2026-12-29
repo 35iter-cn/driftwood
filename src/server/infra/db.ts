@@ -34,6 +34,8 @@ export interface MediaRow {
   r2_key: string;
   content_type: string;
   byte_size: number;
+  width: number | null;
+  height: number | null;
   position: number;
 }
 
@@ -43,6 +45,8 @@ export function toPostView(row: PostRow, mediaRows: MediaRow[]): PostView {
     url: `/api/media/${row.id}/${m.position}`,
     contentType: m.content_type,
     byteSize: m.byte_size,
+    width: m.width ?? undefined,
+    height: m.height ?? undefined,
   }));
   return {
     id: row.id,
@@ -136,15 +140,28 @@ export async function upsertMedia(
     r2Key: string;
     contentType: string;
     byteSize: number;
+    width?: number | null;
+    height?: number | null;
     position: number;
   },
 ): Promise<void> {
   await env.DB.batch([
     env.DB.prepare(
-      `INSERT INTO media (id, post_id, kind, r2_key, content_type, byte_size, position) VALUES (?, ?, ?, ?, ?, ?, ?)
+      `INSERT INTO media (id, post_id, kind, r2_key, content_type, byte_size, width, height, position) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(post_id, position) DO UPDATE SET
-         kind = excluded.kind, r2_key = excluded.r2_key, content_type = excluded.content_type, byte_size = excluded.byte_size`,
-    ).bind(ulid(), row.postId, row.kind, row.r2Key, row.contentType, row.byteSize, row.position),
+         kind = excluded.kind, r2_key = excluded.r2_key, content_type = excluded.content_type, byte_size = excluded.byte_size,
+         width = excluded.width, height = excluded.height`,
+    ).bind(
+      ulid(),
+      row.postId,
+      row.kind,
+      row.r2Key,
+      row.contentType,
+      row.byteSize,
+      row.width ?? null,
+      row.height ?? null,
+      row.position,
+    ),
   ]);
 }
 

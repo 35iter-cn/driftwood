@@ -27,11 +27,16 @@ export async function processIngestMessage(
     throw err;
   }
 
+  // Posters accompany their video but do not count against the display cap.
+  const displayable = resolved.media.filter((m) => m.kind !== "poster");
+  const posters = resolved.media.filter((m) => m.kind === "poster");
   let skipped = 0;
-  for (let i = 0; i < Math.min(resolved.media.length, MAX_MEDIA_PER_POST); i++) {
-    const stored = await storeMedia(env, postId, resolved.media[i], i);
+  let nextPosition = 0;
+  for (let i = 0; i < Math.min(displayable.length, MAX_MEDIA_PER_POST); i++) {
+    const stored = await storeMedia(env, postId, displayable[i], nextPosition);
     if (!stored) {
       skipped += 1;
+      nextPosition += 1;
       continue;
     }
     await db.upsertMedia(env, {
@@ -40,8 +45,24 @@ export async function processIngestMessage(
       r2Key: stored.r2Key,
       contentType: stored.contentType,
       byteSize: stored.byteSize,
-      position: i,
+      width: displayable[i].width ?? null,
+      height: displayable[i].height ?? null,
+      position: nextPosition,
     });
+    nextPosition += 1;
+  }
+  for (const poster of posters.slice(0, MAX_MEDIA_PER_POST)) {
+    const stored = await storeMedia(env, postId, poster, nextPosition);
+    if (!stored) continue;
+    await db.upsertMedia(env, {
+      postId,
+      kind: "poster",
+      r2Key: stored.r2Key,
+      contentType: stored.contentType,
+      byteSize: stored.byteSize,
+      position: nextPosition,
+    });
+    nextPosition += 1;
   }
 
   await db.markReady(env, postId, {

@@ -4,9 +4,11 @@ import { t } from "../lib/i18n";
 import LazyVideo from "./LazyVideo";
 
 export default function PostCard(props: { post: PostView; onReport?: (id: string) => void }) {
+  const visibleMedia = () => props.post.media.filter((m) => m.kind !== "poster");
+  const posterUrl = () => props.post.media.find((m) => m.kind === "poster")?.url;
   return (
-    <article class="card border border-base-200 bg-base-100">
-      <div class="card-body gap-3 p-4">
+    <article class="timeline-item">
+      <div class="flex flex-col gap-3">
         <header class="flex items-center gap-3">
           <div class="w-10 h-10 rounded-full bg-neutral text-base-content flex items-center justify-center font-semibold shrink-0">
             {(props.post.authorName ?? "?").slice(0, 1).toUpperCase()}
@@ -34,11 +36,16 @@ export default function PostCard(props: { post: PostView; onReport?: (id: string
           <p class="text-[15px] leading-relaxed whitespace-pre-wrap">{props.post.text}</p>
         )}
 
-        <For each={props.post.media}>
+        <For each={visibleMedia()}>
           {(m) =>
             m.kind === "video" ? (
-              <figure class="relative rounded-xl overflow-hidden bg-base-200 m-0">
-                <LazyVideo url={m.url} />
+              <figure class="relative rounded-xl overflow-hidden m-0">
+                <LazyVideo
+                  url={m.url}
+                  poster={posterUrl()}
+                  width={m.width ?? undefined}
+                  height={m.height ?? undefined}
+                />
                 <figcaption class="absolute bottom-2 left-2 badge badge-neutral badge-sm">
                   {t("card.archivedVideo")}
                 </figcaption>

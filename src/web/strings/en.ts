@@ -11,7 +11,8 @@ export const en = {
   "card.archiving": "Archiving… visible only to you until the copy lands.",
   "card.archiveFailed": "Could not archive this entry.",
   "feed.heading": "Latest archives",
-  "feed.empty": "Nothing archived yet. Paste a link above to start the timeline.",
+  "feed.empty":
+    "The timeline is empty — paste the first link in the field above and this page starts filling.",
   "feed.loading": "Loading…",
   "feed.loadMore": "Load more",
   "card.original": "View original",

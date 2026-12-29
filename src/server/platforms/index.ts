@@ -4,6 +4,8 @@ import type { Env } from "../env";
 export interface ResolvedMedia {
   kind: MediaKind;
   url: string;
+  width?: number;
+  height?: number;
 }
 
 export interface ResolvedPost {

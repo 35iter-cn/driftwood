@@ -1,5 +1,6 @@
 import json
 import os
+import subprocess
 import tempfile
 import threading
 import uuid
@@ -112,18 +113,41 @@ class Handler(BaseHTTPRequestHandler):
         token = uuid.uuid4().hex
         with LOCK:
             FILES[token] = chosen_path
+
+        streams = [{"kind": "video", "mime": "video/mp4", "url": f"/file/{token}"}]
+        poster_token = self._extract_poster(chosen_path)
+        if poster_token:
+            streams.append({"kind": "poster", "mime": "image/jpeg", "url": f"/file/{poster_token}"})
+
         self._json(
             200,
             {
                 "title": chosen_info.get("title"),
                 "author": chosen_info.get("uploader") or chosen_info.get("channel"),
                 "durationSeconds": chosen_info.get("duration"),
+                "width": chosen_info.get("width"),
+                "height": chosen_info.get("height"),
                 "size": os.path.getsize(chosen_path),
-                "streams": [
-                    {"kind": "video", "mime": "video/mp4", "url": f"/file/{token}"},
-                ],
+                "streams": streams,
             },
         )
+
+    def _extract_poster(self, video_path: str) -> str | None:
+        out = os.path.join(tempfile.mkdtemp(prefix="driftwood-poster-"), "poster.jpg")
+        try:
+            subprocess.run(
+                ["ffmpeg", "-y", "-ss", "1", "-i", video_path,
+                 "-frames:v", "1", "-vf", "scale=960:-2", out],
+                check=True, capture_output=True, timeout=60,
+            )
+        except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
+            return None
+        if not os.path.exists(out) or os.path.getsize(out) == 0:
+            return None
+        token = uuid.uuid4().hex
+        with LOCK:
+            FILES[token] = out
+        return token
 
     def log_message(self, fmt: str, *args) -> None:
         print("%s %s" % (self.address_string(), fmt % args), flush=True)

@@ -7,7 +7,16 @@ const EDGE = 300;
 // event listeners rather than requestAnimationFrame or IntersectionObserver:
 // both stall while the tab is hidden, which would leave the feed empty-looking
 // until the window regains focus.
-export default function LazyVideo(props: { url: string }) {
+//
+// The container carries the video's native aspect ratio (like a YouTube player
+// box), so the mounted element fills it edge to edge; without stored
+// dimensions we fall back to 16:9 letterboxed on a neutral backdrop.
+export default function LazyVideo(props: {
+  url: string;
+  poster?: string;
+  width?: number;
+  height?: number;
+}) {
   const [active, setActive] = createSignal(false);
   let node: HTMLElement | undefined;
 
@@ -29,12 +38,20 @@ export default function LazyVideo(props: { url: string }) {
     document.removeEventListener("visibilitychange", check);
   });
 
+  const ratio = props.width && props.height ? `${props.width} / ${props.height}` : "16 / 9";
+
   return (
-    <div ref={(el) => (node = el)} class="relative">
+    <div ref={(el) => (node = el)} class="relative w-full" style={{ "aspect-ratio": ratio }}>
       {active() ? (
-        <video controls preload="metadata" src={props.url} class="w-full max-h-[28rem]" />
+        <video
+          controls
+          preload="metadata"
+          poster={props.poster}
+          src={props.url}
+          class="absolute inset-0 h-full w-full bg-neutral object-contain"
+        />
       ) : (
-        <div class="aspect-video w-full bg-base-300" aria-hidden="true" />
+        <div class="absolute inset-0 bg-base-300" aria-hidden="true" />
       )}
     </div>
   );

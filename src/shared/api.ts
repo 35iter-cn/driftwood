@@ -25,7 +25,7 @@ export const FailReasonSchema = z.enum([
 ]);
 export type FailReason = z.infer<typeof FailReasonSchema>;
 
-export const MediaKindSchema = z.enum(["image", "video"]);
+export const MediaKindSchema = z.enum(["image", "video", "poster"]);
 export type MediaKind = z.infer<typeof MediaKindSchema>;
 
 export const ReportReasonSchema = z.enum([
@@ -48,6 +48,8 @@ export const MediaViewSchema = z.object({
   url: z.string(),
   contentType: z.string(),
   byteSize: z.number().int().nonnegative(),
+  width: z.number().int().positive().nullish(),
+  height: z.number().int().positive().nullish(),
 });
 export type MediaView = z.infer<typeof MediaViewSchema>;
 

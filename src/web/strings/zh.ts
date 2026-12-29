@@ -13,7 +13,7 @@ export const zh: Record<StringKey, string> = {
   "card.archiving": "转储中…副本落地前仅你可见。",
   "card.archiveFailed": "这条没能转储成功。",
   "feed.heading": "最新存档",
-  "feed.empty": "还没有任何存档。在上方粘贴一条链接，时间线就从这里开始。",
+  "feed.empty": "时间线还是空的——在上方输入框粘贴第一条链接，这里就会开始填充。",
   "feed.loading": "加载…",
   "feed.loadMore": "加载更多",
   "card.original": "查看原文",

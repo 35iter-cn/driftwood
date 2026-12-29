@@ -35,10 +35,12 @@ ALTER TABLE posts ADD COLUMN video_degraded INTEGER NOT NULL DEFAULT 0;
 CREATE TABLE media (
   id TEXT PRIMARY KEY,
   post_id TEXT NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
-  kind TEXT NOT NULL CHECK (kind IN ('image','video')),
+  kind TEXT NOT NULL CHECK (kind IN ('image','video','poster')),
   r2_key TEXT NOT NULL,
   content_type TEXT NOT NULL,
   byte_size INTEGER NOT NULL,
+  width INTEGER,
+  height INTEGER,
   position INTEGER NOT NULL,
   UNIQUE(post_id, position)
 );

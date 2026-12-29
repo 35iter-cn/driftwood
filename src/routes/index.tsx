@@ -90,15 +90,17 @@ export default function TimelinePage() {
       <SubmitCard onAccepted={trackSubmission} />
 
       <section class="space-y-3">
-        <h2 class="text-sm font-semibold opacity-70">{t("feed.heading")}</h2>
+        <h2 class="font-display text-base font-semibold">{t("feed.heading")}</h2>
         <For each={failedIds()}>{(_id) => <PlaceholderCard failed />}</For>
         <For each={pendingIds()}>{(_id) => <PlaceholderCard />}</For>
         <Show when={posts().length === 0 && pendingIds().length === 0 && failedIds().length === 0}>
           <p class="text-sm opacity-60">{t("feed.empty")}</p>
         </Show>
-        <For each={posts()}>
-          {(post) => <PostCard post={post} onReport={(id) => setReportFor(id)} />}
-        </For>
+        <div class="timeline-rail divide-y divide-base-200">
+          <For each={posts()}>
+            {(post) => <PostCard post={post} onReport={(id) => setReportFor(id)} />}
+          </For>
+        </div>
         <Show when={cursor()}>
           <button
             class="btn btn-ghost btn-sm w-full"

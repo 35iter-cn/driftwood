@@ -6,7 +6,7 @@ export default function AboutPage() {
     <main class="mx-auto w-full max-w-4xl space-y-4 px-4 py-6">
       <Title>About — Driftwood</Title>
       <section class="prose prose-sm">
-        <h2 class="text-lg font-semibold">{t("about.title")}</h2>
+        <h2 class="font-display text-lg font-semibold">{t("about.title")}</h2>
         <p class="text-sm leading-relaxed">{t("about.body1")}</p>
         <p class="text-sm leading-relaxed opacity-70">{t("about.body2")}</p>
       </section>
