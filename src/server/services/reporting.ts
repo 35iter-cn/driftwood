@@ -36,7 +36,10 @@ export async function acceptReport(
   if (!parsed.success) return { kind: "rejected", code: "invalid_report" };
 
   const verify = opts.verify ?? verifyTurnstile;
-  if (!(await verify(env, parsed.data.turnstileToken ?? null))) {
+  // Same lane semantics as submissions: a present-but-rejected token means
+  // an active verifier said no; an absent token (widget unavailable) passes
+  // and stays bounded by the report rate limit.
+  if (!(await verify(env, parsed.data.turnstileToken ?? null)) && parsed.data.turnstileToken) {
     return { kind: "rejected", code: "turnstile_failed" };
   }
 

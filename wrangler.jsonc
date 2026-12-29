@@ -33,6 +33,7 @@
   "exports": {
     "ResolverContainer": { "type": "durable-object", "storage": "sqlite" }
   },
+  "workers_dev": true,
   "vars": { "TURNSTILE_SITEKEY": "1x0000000000000000000000000000000AA" },
   "routes": [{ "pattern": "driftwood.35iter.cn", "custom_domain": true }],
   "triggers": { "crons": ["0 * * * *"] }
