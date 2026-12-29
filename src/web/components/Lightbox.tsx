@@ -5,6 +5,8 @@ import { t } from "../lib/i18n";
 
 const SCALE_MIN = 1;
 const SCALE_MAX = 4;
+const COMMIT_PX = 48;
+const COMMIT_VELOCITY = 420;
 
 export default function Lightbox(props: {
   images: MediaView[];
@@ -14,12 +16,18 @@ export default function Lightbox(props: {
   const [index, setIndex] = createSignal(props.start);
   const [scale, setScale] = createSignal(SCALE_MIN);
   const [pan, setPan] = createSignal({ x: 0, y: 0 });
+  const [drag, setDrag] = createSignal(0);
+  const [dragging, setDragging] = createSignal(false);
+  const [exit, setExit] = createSignal<{ idx: number; dir: number } | null>(null);
+  const [enterFrom, setEnterFrom] = createSignal<1 | -1 | 0>(0);
   let stage: HTMLDivElement | undefined;
   let shown: HTMLImageElement | undefined;
   let opener: HTMLElement | null = null;
   const pointers = new Map<number, { x: number; y: number }>();
   let single: { x: number; y: number; panX: number; panY: number; scale: number } | null = null;
   let pinch: { distance: number; scale: number } | null = null;
+  let lastT = 0;
+  let velocity = 0;
 
   function clamp(value: number, min: number, max: number): number {
     return Math.max(min, Math.min(max, value));
@@ -30,12 +38,33 @@ export default function Lightbox(props: {
     setPan({ x: 0, y: 0 });
   }
 
-  function switchTo(next: number): void {
-    const target = clamp(next, 0, props.images.length - 1);
-    if (target === index()) return;
-    resetZoom();
-    setIndex(target);
+  function commit(dir: number): void {
+    const target = index() + dir;
+    if (target < 0 || target > props.images.length - 1) {
+      springBack();
+      return;
+    }
     hapticTick();
+    setExit({ idx: index(), dir });
+    setEnterFrom(dir);
+    resetZoom();
+    setDrag(0);
+    setIndex(target);
+    setTimeout(() => setExit(null), 320);
+  }
+
+  function springBack(): void {
+    setDragging(false);
+    const node = stage?.firstElementChild as HTMLElement | undefined;
+    node?.classList.add("lb-slide");
+    setDrag(0);
+    setTimeout(() => node?.classList.remove("lb-slide"), 260);
+  }
+
+  function switchTo(next: number): void {
+    const delta = clamp(next, 0, props.images.length - 1) - index();
+    if (delta === 0) return;
+    commit(Math.sign(delta));
   }
 
   function clampPan(next: { x: number; y: number }): { x: number; y: number } {
@@ -82,11 +111,20 @@ export default function Lightbox(props: {
     return Math.hypot(a.x - b.x, a.y - b.y);
   }
 
+  function rubber(dx: number): number {
+    const atEdge = (index() === 0 && dx > 0) || (index() === props.images.length - 1 && dx < 0);
+    return atEdge ? dx * 0.35 : dx;
+  }
+
   function onPointerDown(event: PointerEvent): void {
+    if (exit()) return;
     pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    lastT = performance.now();
+    velocity = 0;
     if (pointers.size === 2) {
       pinch = { distance: distance(), scale: scale() };
       single = null;
+      setDragging(false);
     } else if (pointers.size === 1) {
       single = {
         x: event.clientX,
@@ -102,14 +140,25 @@ export default function Lightbox(props: {
   function onPointerMove(event: PointerEvent): void {
     if (!pointers.has(event.pointerId)) return;
     pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
-    if (pinch && pointers.size === 2) {
-      setScale(clamp((pinch.scale * distance()) / pinch.distance, SCALE_MIN, SCALE_MAX));
+    const now = performance.now();
+    const dt = Math.max(1, now - lastT) / 1000;
+    if (single && pointers.size === 1) {
+      const dx = event.clientX - single.x;
+      velocity = (-dx / dt) * 0.5 + velocity * 0.5;
+      lastT = now;
+      if (single.scale > 1) {
+        setPan(clampPan({ x: single.panX + dx, y: single.panY + (event.clientY - single.y) }));
+        return;
+      }
+      setDragging(true);
+      const node = stage?.firstElementChild as HTMLElement | undefined;
+      node?.classList.remove("lb-slide");
+      setDrag(rubber(dx));
       return;
     }
-    if (!single || pointers.size > 1) return;
-    const dx = event.clientX - single.x;
-    const dy = event.clientY - single.y;
-    if (single.scale > 1) setPan(clampPan({ x: single.panX + dx, y: single.panY + dy }));
+    if (pinch && pointers.size === 2) {
+      setScale(clamp((pinch.scale * distance()) / pinch.distance, SCALE_MIN, SCALE_MAX));
+    }
   }
 
   function onPointerUp(event: PointerEvent): void {
@@ -122,13 +171,16 @@ export default function Lightbox(props: {
     const dy = event.clientY - start.y;
     if (Math.abs(dx) <= 8 && Math.abs(dy) <= 8) {
       if (event.target === stage) props.onClose();
+      setDragging(false);
+      setDrag(0);
       return;
     }
-    if (start.scale === 1 && Math.abs(dx) >= 48 && Math.abs(dx) > Math.abs(dy)) {
-      switchTo(index() + (dx < 0 ? 1 : -1));
+    if (start.scale === 1 && (Math.abs(dx) >= COMMIT_PX || Math.abs(velocity) >= COMMIT_VELOCITY)) {
+      if (Math.abs(dx) > Math.abs(dy)) commit(Math.sign(dx) === -1 ? 1 : -1);
+      else springBack();
       return;
     }
-    if (dy >= 80 || (dy >= 60 && Math.abs(dy) > 2 * Math.abs(dx))) props.onClose();
+    springBack();
   }
 
   const current = () => props.images[index()];
@@ -143,23 +195,39 @@ export default function Lightbox(props: {
       <div
         ref={(el) => (stage = el)}
         tabindex={-1}
-        class="absolute inset-0 flex items-center justify-center touch-none select-none outline-none"
+        class="absolute inset-0 flex touch-none select-none items-center justify-center overflow-hidden outline-none"
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
       >
-        <img
-          ref={(el) => {
-            shown = el as HTMLImageElement | undefined;
-          }}
-          src={current().url}
-          decoding="async"
-          alt=""
-          draggable={false}
-          class="lb-fade max-h-full max-w-full object-contain"
-          style={{ transform: `translate(${pan().x}px, ${pan().y}px) scale(${scale()})` }}
-        />
+        <Show when={exit()}>
+          {(e) => (
+            <img
+              src={props.images[e().idx].url}
+              alt=""
+              draggable={false}
+              class={`pointer-events-none absolute max-h-full max-w-full object-contain ${e().dir === 1 ? "lb-exit-left" : "lb-exit-right"}`}
+            />
+          )}
+        </Show>
+        <div
+          class="flex h-full w-full items-center justify-center"
+          style={{ transform: `translateX(${drag()}px)` }}
+        >
+          <img
+            ref={(el) => {
+              shown = el as HTMLImageElement | undefined;
+            }}
+            key={index()}
+            src={current().url}
+            decoding="async"
+            alt=""
+            draggable={false}
+            class={`max-h-full max-w-full object-contain ${enterFrom() === 1 ? "lb-enter-right" : enterFrom() === -1 ? "lb-enter-left" : "lb-fade"}`}
+            style={{ transform: `translate(${pan().x}px, ${pan().y}px) scale(${scale()})` }}
+          />
+        </div>
       </div>
 
       <span class="pointer-events-none absolute top-[max(0.75rem,env(safe-area-inset-top))] left-4 text-sm text-white/80">

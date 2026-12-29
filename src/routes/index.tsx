@@ -89,7 +89,7 @@ export default function TimelinePage() {
   });
 
   return (
-    <main class="mx-auto w-full max-w-[44rem] space-y-3 px-4 py-6">
+    <main class="mx-auto w-full max-w-[44rem] space-y-8 px-4 py-6">
       <Title>Timeline — Driftwood</Title>
       <SubmitCard onAccepted={trackSubmission} />
 
