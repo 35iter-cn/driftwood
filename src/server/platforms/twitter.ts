@@ -59,7 +59,8 @@ export const twitterAdapter: PlatformAdapter = {
       authorName: tweet.author?.name ?? null,
       authorHandle: tweet.author?.screen_name ?? null,
       text,
-      publishedAt: tweet.created_timestamp ?? null,
+      // fxtwitter reports epoch seconds; the contract carries milliseconds.
+      publishedAt: tweet.created_timestamp ? tweet.created_timestamp * 1000 : null,
       media,
     };
   },
