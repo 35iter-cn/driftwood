@@ -18,6 +18,10 @@
   padding-block: 0.75rem;
 }
 
+.no-scrollbar {
+  scrollbar-width: none;
+}
+
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
