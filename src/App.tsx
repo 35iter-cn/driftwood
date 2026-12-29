@@ -1,6 +1,7 @@
 import { Title } from "@solidjs/meta";
 import { Loading } from "solid-js";
 import { Router } from "./router";
+import SiteFooter from "./web/components/SiteFooter";
 import "./app.css";
 
 export default function App() {
@@ -21,6 +22,7 @@ export default function App() {
             </div>
           </header>
           <Loading fallback={<main class="p-8">Loading…</main>}>{props.children}</Loading>
+          <SiteFooter />
         </>
       )}
     </Router>

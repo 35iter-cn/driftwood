@@ -1,0 +1,20 @@
+import { t, useLocale } from "../lib/i18n";
+
+export default function SiteFooter() {
+  const [locale, setLocale] = useLocale();
+  return (
+    <footer class="mx-auto flex w-full max-w-4xl items-center justify-between px-4 pb-6 text-xs opacity-60">
+      <span>{t("footer.nonprofit")}</span>
+      <div class="flex gap-3">
+        <a href="/about">{t("footer.source")}</a>
+        <button
+          type="button"
+          class="link"
+          onClick={() => setLocale(locale() === "zh" ? "en" : "zh")}
+        >
+          {t("lang.switch")}
+        </button>
+      </div>
+    </footer>
+  );
+}
