@@ -1,4 +1,4 @@
-import { createSignal, For, Show } from "solid-js";
+import {  createSignal, For, Show , onCleanup } from "solid-js";
 import type { MediaView } from "../../shared/api";
 import { t } from "../lib/i18n";
 import HapticWrap from "./HapticWrap";
