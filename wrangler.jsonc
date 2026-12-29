@@ -1,0 +1,30 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "driftwood",
+  "main": "src/server/index.ts",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "binding": "ASSETS",
+    "directory": "./dist/client",
+    "not_found_handling": "single-page-application"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "driftwood-db",
+      "database_id": "LOCAL",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "driftwood-media" }],
+  "queues": {
+    "consumers": [
+      {
+        "queue": "ingest",
+        "max_batch_size": 5,
+        "max_concurrency": 1
+      }
+    ]
+  },
+  "triggers": { "crons": ["0 * * * *"] }
+}

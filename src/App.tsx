@@ -1,0 +1,28 @@
+import { Title } from "@solidjs/meta";
+import { Loading } from "solid-js";
+import { Router } from "./router";
+import "./app.css";
+
+export default function App() {
+  return (
+    <Router>
+      {(props) => (
+        <>
+          <Title>Driftwood</Title>
+          <header class="navbar bg-base-100 border-b border-base-200">
+            <div class="mx-auto flex w-full max-w-4xl items-center justify-between px-4">
+              <a href="/" class="font-bold">
+                Driftwood
+              </a>
+              <nav class="flex gap-3 text-sm">
+                <a href="/">Timeline</a>
+                <a href="/about">About</a>
+              </nav>
+            </div>
+          </header>
+          <Loading fallback={<main class="p-8">Loading…</main>}>{props.children}</Loading>
+        </>
+      )}
+    </Router>
+  );
+}
