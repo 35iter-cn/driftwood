@@ -13,8 +13,9 @@ function systemDark(): boolean {
 }
 
 export function applyTheme(pref: ThemePref | null): void {
-  if (pref) document.documentElement.dataset.theme = pref;
-  else delete document.documentElement.dataset.theme;
+  // The token overrides live on html[data-theme], so the attribute must always
+  // carry a resolved value — fall back to the OS preference when unset.
+  document.documentElement.dataset.theme = pref ?? (systemDark() ? "dark" : "light");
 }
 
 export function initTheme(): void {

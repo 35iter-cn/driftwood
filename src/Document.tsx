@@ -14,9 +14,9 @@ export default function Document(props: ParentProps) {
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <link rel="icon" href="/favicon.ico" />
         <title>Driftwood</title>
-        {/* Applies a saved theme choice before first paint to avoid a flash. */}
+        {/* Resolves the theme before first paint: saved choice, else OS preference. */}
         <script>
-          {`(function(){try{var v=localStorage.getItem("driftwood-theme");if(v==="light"||v==="dark")document.documentElement.dataset.theme=v}catch(e){}})();`}
+          {`(function(){try{var s=localStorage.getItem("driftwood-theme");var d=s==="dark"||(s===null&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.dataset.theme=d?"dark":"light"}catch(e){document.documentElement.dataset.theme="light"}})();`}
         </script>
         <HydrationScript />
       </head>
