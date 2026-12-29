@@ -38,16 +38,11 @@
   },
   "overrides": [
     {
-      "includes": ["file-routes.d.ts"],
-      "linter": {
-        "enabled": false
-      },
-      "formatter": {
-        "enabled": false
-      }
-    },
-    {
-      "includes": ["dist/**"],
+      "includes": [
+        "dist/**",
+        ".dryrun/**",
+        "file-routes.d.ts"
+      ],
       "linter": {
         "enabled": false
       },
