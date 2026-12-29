@@ -74,6 +74,8 @@ export async function submitLink(
   if (!rl.ok)
     return { kind: "rejected", code: "rate_limited", retryAfterSeconds: rl.retryAfterSeconds };
 
+  console.log("submit-lane", token ? "normal" : "degraded");
+
   let id: string;
   try {
     id = await db.insertPost(env, {
