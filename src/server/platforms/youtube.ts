@@ -29,12 +29,16 @@ function videoId(url: URL): string | null {
   return null;
 }
 
+function authSuffix(env: Env, separator: "?" | "&"): string {
+  return env.RESOLVER_TOKEN ? `${separator}token=${encodeURIComponent(env.RESOLVER_TOKEN)}` : "";
+}
+
 async function callResolver(env: Env, resolveUrl: string, id: string): Promise<Response> {
   const body = JSON.stringify({ url: resolveUrl, maxHeight: 1080, maxBytes: MAX_VIDEO_BYTES });
   // An explicit RESOLVER_URL wins over the container binding: it is the override
   // for local development, tests, and any non-container deployment.
   if (env.RESOLVER_URL) {
-    return fetch(`${env.RESOLVER_URL.replace(/\/$/, "")}/resolve`, {
+    return fetch(`${env.RESOLVER_URL.replace(/\/$/, "")}/resolve${authSuffix(env, "?")}`, {
       method: "POST",
       headers: { "content-type": "application/json", "user-agent": USER_AGENT },
       body,
@@ -88,7 +92,8 @@ export const youtubeAdapter: PlatformAdapter = {
     // The resolver serves merged files at relative paths; workerd fetch has no
     // base URL, so join them against the configured resolver origin here.
     const base = deps.env.RESOLVER_URL?.replace(/\/$/, "") ?? "";
-    const join = (url: string): string => (url.startsWith("http") ? url : `${base}${url}`);
+    const token = authSuffix(deps.env, "&");
+    const join = (url: string): string => (url.startsWith("http") ? url : `${base}${url}${token}`);
     return {
       authorName: data.author ?? null,
       authorHandle: null,

@@ -12,7 +12,7 @@
     {
       "binding": "DB",
       "database_name": "driftwood-db",
-      "database_id": "LOCAL",
+      "database_id": "5dcf82df-960d-437e-8319-c82149842446",
       "migrations_dir": "migrations"
     }
   ],
@@ -27,18 +27,13 @@
       }
     ]
   },
-  "containers": [
-    {
-      "class_name": "ResolverContainer",
-      "scheduling_policy": "durable_object",
-      "images": { "base": { "dockerfile": "./container/Dockerfile" } }
-    }
-  ],
   "durable_objects": {
     "bindings": [{ "name": "RESOLVER_CONTAINER", "class_name": "ResolverContainer" }]
   },
   "exports": {
     "ResolverContainer": { "type": "durable-object", "storage": "sqlite" }
   },
+  "vars": { "TURNSTILE_SITEKEY": "1x0000000000000000000000000000000AA" },
+  "routes": [{ "pattern": "driftwood.35iter.cn", "custom_domain": true }],
   "triggers": { "crons": ["0 * * * *"] }
 }

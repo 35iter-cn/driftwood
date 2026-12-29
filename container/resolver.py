@@ -12,6 +12,7 @@ FILES: dict[str, str] = {}
 LOCK = threading.Lock()
 PORT = int(os.environ.get("RESOLVER_PORT", "8080"))
 DEFAULT_MAX_BYTES = 64 * 1024 * 1024
+TOKEN = os.environ.get("RESOLVER_TOKEN") or None
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -25,12 +26,23 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def _authorized(self) -> bool:
+        if not TOKEN:
+            return True
+        from urllib.parse import parse_qs, urlparse
+
+        parsed = urlparse(self.path)
+        return parse_qs(parsed.query).get("t", [None])[0] == TOKEN
+
     def do_GET(self) -> None:
         if self.path == "/health":
             self._json(200, {"ok": True})
             return
         if self.path.startswith("/file/"):
-            token = self.path[len("/file/") :]
+            if not self._authorized():
+                self._json(403, {"error": "forbidden"})
+                return
+            token = self.path.split("?")[0][len("/file/") :]
             with LOCK:
                 path = FILES.get(token)
             if not path or not os.path.exists(path):
@@ -69,7 +81,10 @@ class Handler(BaseHTTPRequestHandler):
         return info, path, ""
 
     def do_POST(self) -> None:
-        if self.path != "/resolve":
+        if not self._authorized():
+            self._json(403, {"error": "forbidden"})
+            return
+        if self.path.split("?")[0] != "/resolve":
             self._json(404, {"error": "not_found"})
             return
         length = int(self.headers.get("content-length", "0"))

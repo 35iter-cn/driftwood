@@ -9,4 +9,5 @@ export type Env = {
   TURNSTILE_SITEKEY?: string;
   RESOLVER_CONTAINER?: DurableObjectNamespace;
   RESOLVER_URL?: string;
+  RESOLVER_TOKEN?: string;
 };
