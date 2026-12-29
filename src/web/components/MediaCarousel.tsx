@@ -8,7 +8,7 @@ export default function MediaCarousel(props: {
   onOpen: (index: number) => void;
 }) {
   const [index, setIndex] = createSignal(0);
-  let track: HTMLDivElement | undefined;
+  let track: HTMLFieldSetElement | undefined;
   let downX = 0;
   let downY = 0;
   let activePointer = -1;
@@ -74,6 +74,8 @@ export default function MediaCarousel(props: {
     track.scrollTo({ left: clamped * stride(), behavior: "smooth" });
   }
 
+  onCleanup(() => stopGlide());
+
   function onKey(event: KeyboardEvent): void {
     if (event.key === "ArrowRight") stepTo(index() + 1);
     else if (event.key === "ArrowLeft") stepTo(index() - 1);
@@ -82,12 +84,11 @@ export default function MediaCarousel(props: {
 
   return (
     <div class="group relative">
-      <div
-        ref={(el) => (track = el)}
-        class="no-scrollbar relative left-1/2 ml-[-50vw] flex w-screen gap-2 overflow-x-auto [touch-action:pan-y]"
+      <fieldset
+        ref={(el) => (track = el as HTMLFieldSetElement | undefined)}
+        class="no-scrollbar relative left-1/2 ml-[-50vw] flex w-screen min-w-0 gap-2 overflow-x-auto [touch-action:pan-y]"
         onScroll={onScroll}
         onKeyDown={onKey}
-        onCleanup={() => stopGlide()}
       >
         <For each={props.images}>
           {(m, i) => (
@@ -148,7 +149,7 @@ export default function MediaCarousel(props: {
             </HapticWrap>
           )}
         </For>
-      </div>
+      </fieldset>
 
       <Show when={props.images.length > 1}>
         <button
