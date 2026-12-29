@@ -34,7 +34,7 @@
     "ResolverContainer": { "type": "durable-object", "storage": "sqlite" }
   },
   "workers_dev": true,
-  "vars": { "TURNSTILE_SITEKEY": "1x0000000000000000000000000000000AA" },
+  "vars": { "TURNSTILE_SITEKEY": "0x4AAAAAAHHkmFKN5nG53mM0" },
   "routes": [{ "pattern": "driftwood.35iter.cn", "custom_domain": true }],
   "triggers": { "crons": ["0 * * * *"] }
 }

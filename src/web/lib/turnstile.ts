@@ -44,7 +44,9 @@ async function ensureWidget(sitekey: string): Promise<{ api: TurnstileApi; id: s
       style: "position:fixed;left:-9999px;top:0;width:304px;height:78px;",
     });
     if (!container.isConnected) document.body.appendChild(container);
-    id = api.render(container, { sitekey, size: "invisible" });
+    // No `size`: current api.js rejects "invisible"; the invisible behavior
+    // comes from the widget mode configured in the Cloudflare dashboard.
+    id = api.render(container, { sitekey });
     widgetIdBySitekey.set(sitekey, id);
   }
   return { api, id };
