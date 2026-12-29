@@ -4,6 +4,7 @@ import { createSignal, onSettled, Show } from "solid-js";
 import type { PostView } from "../../shared/api";
 import PostCard from "../../web/components/PostCard";
 import ReportDialog from "../../web/components/ReportDialog";
+import Skeleton from "../../web/components/Skeleton";
 import { fetchPost } from "../../web/lib/api-client";
 import { t } from "../../web/lib/i18n";
 
@@ -28,7 +29,7 @@ export default function PostPage() {
       </a>
 
       <Show when={!post() && !loadFailed()}>
-        <p class="text-sm opacity-60">{t("feed.loading")}</p>
+        <Skeleton cards={1} media />
       </Show>
 
       <Show when={loadFailed()}>

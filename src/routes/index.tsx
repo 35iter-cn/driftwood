@@ -4,6 +4,7 @@ import type { PostView } from "../shared/api";
 import PlaceholderCard from "../web/components/PlaceholderCard";
 import PostCard from "../web/components/PostCard";
 import ReportDialog from "../web/components/ReportDialog";
+import Skeleton from "../web/components/Skeleton";
 import SubmitCard from "../web/components/SubmitCard";
 import { fetchFeed, fetchPost } from "../web/lib/api-client";
 import { t } from "../web/lib/i18n";
@@ -12,6 +13,7 @@ const POLL_INTERVAL_MS = 3_000;
 const POLL_DEADLINE_MS = 90_000;
 
 export default function TimelinePage() {
+  const [loading, setLoading] = createSignal(true);
   const [posts, setPosts] = createSignal<PostView[]>([]);
   const [pendingIds, setPendingIds] = createSignal<string[]>([]);
   const [failedIds, setFailedIds] = createSignal<string[]>([]);
@@ -26,6 +28,8 @@ export default function TimelinePage() {
       setCursor(page.nextCursor ?? null);
     } catch {
       // feed stays empty; submit flow still works
+    } finally {
+      setLoading(false);
     }
   }
 
@@ -91,9 +95,19 @@ export default function TimelinePage() {
 
       <section class="space-y-3">
         <h2 class="font-display text-base font-semibold">{t("feed.heading")}</h2>
+        <Show when={loading()}>
+          <Skeleton cards={2} media />
+        </Show>
         <For each={failedIds()}>{(_id) => <PlaceholderCard failed />}</For>
         <For each={pendingIds()}>{(_id) => <PlaceholderCard />}</For>
-        <Show when={posts().length === 0 && pendingIds().length === 0 && failedIds().length === 0}>
+        <Show
+          when={
+            !loading() &&
+            posts().length === 0 &&
+            pendingIds().length === 0 &&
+            failedIds().length === 0
+          }
+        >
           <p class="text-sm opacity-60">{t("feed.empty")}</p>
         </Show>
         <div class="divide-y divide-base-200">
@@ -108,6 +122,7 @@ export default function TimelinePage() {
             disabled={loadingMore()}
             onClick={() => void loadMore()}
           >
+            {loadingMore() && <span class="loading loading-spinner loading-xs" />}
             {t("feed.loadMore")}
           </button>
         </Show>

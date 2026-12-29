@@ -1,14 +1,18 @@
 import { Title } from "@solidjs/meta";
 import { useLocation } from "@solidjs/router";
-import { Loading } from "solid-js";
+import { Loading, onSettled } from "solid-js";
 import { Router } from "./router";
 import SiteFooter from "./web/components/SiteFooter";
+import Skeleton from "./web/components/Skeleton";
 import { initTheme } from "./web/lib/theme";
 import "./app.css";
 
 initTheme();
 
 export default function App() {
+  onSettled(() => {
+    document.getElementById("boot-skeleton")?.remove();
+  });
   return (
     <Router>
       {(props) => {
@@ -41,7 +45,15 @@ export default function App() {
                 </nav>
               </div>
             </header>
-            <Loading fallback={<main class="p-8">Loading…</main>}>{props.children}</Loading>
+            <Loading
+              fallback={
+                <main class="mx-auto w-full max-w-[44rem] space-y-3 px-4 py-6">
+                  <Skeleton cards={2} media />
+                </main>
+              }
+            >
+              {props.children}
+            </Loading>
             <SiteFooter />
           </>
         );

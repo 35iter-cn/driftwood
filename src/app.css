@@ -55,6 +55,34 @@ footer {
   padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));
 }
 
+@keyframes sk-pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+.sk {
+  background: var(--color-base-300);
+  border-radius: 0.375rem;
+  animation: sk-pulse 1.6s ease-in-out infinite;
+}
+
+.sk-circle {
+  width: 2.5rem;
+  height: 2.5rem;
+  flex-shrink: 0;
+  border-radius: 9999px;
+}
+
+.sk-line {
+  display: block;
+  height: 0.75rem;
+}
+
+.sk-block {
+  border-radius: 0.75rem;
+}
+
 @keyframes lb-fade {
   from {
     opacity: 0;
