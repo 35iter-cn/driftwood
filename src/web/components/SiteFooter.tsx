@@ -7,7 +7,9 @@ export default function SiteFooter() {
     <footer class="mx-auto flex w-full max-w-4xl items-center justify-between px-4 pb-6 text-xs opacity-60">
       <span>{t("footer.nonprofit")}</span>
       <div class="flex gap-3">
-        <a href="/about">{t("footer.source")}</a>
+        <a href="https://github.com/35iter-cn/driftwood" target="_blank" rel="noreferrer">
+          {t("footer.source")}
+        </a>
         <button type="button" class="link" onClick={() => cycleTheme()}>
           {t("theme.toggle")}
         </button>

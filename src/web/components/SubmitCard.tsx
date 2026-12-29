@@ -1,6 +1,7 @@
 import { createSignal, onSettled } from "solid-js";
 import { z } from "zod";
-import { ApiError, submitLink } from "../lib/api-client";
+import { submitLink } from "../lib/api-client";
+import { describeApiError } from "../lib/errors";
 import { t } from "../lib/i18n";
 import { executeTurnstile } from "../lib/turnstile";
 
@@ -32,25 +33,9 @@ export default function SubmitCard(props: { onAccepted: (id: string) => void }) 
       else setNotice(t("submit.accepted"));
       setUrl("");
     } catch (err) {
-      setNotice(failureNotice(err));
+      setNotice(describeApiError(err));
     } finally {
       setBusy(false);
-    }
-  }
-
-  function failureNotice(err: unknown): string {
-    if (!(err instanceof ApiError)) return t("submit.failed");
-    switch (err.code) {
-      case "invalid_url":
-        return t("err.invalid_url");
-      case "turnstile_failed":
-        return t("err.turnstile_failed");
-      case "rate_limited":
-        return t("err.rate_limited");
-      case "not_found":
-        return t("err.not_found");
-      default:
-        return `${t("submit.failed")} (${err.code})`;
     }
   }
 

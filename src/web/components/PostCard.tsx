@@ -10,7 +10,7 @@ export default function PostCard(props: { post: PostView; onReport?: (id: string
     <article class="timeline-item">
       <div class="flex flex-col gap-3">
         <header class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-full bg-neutral text-base-content flex items-center justify-center font-semibold shrink-0">
+          <div class="w-10 h-10 rounded-full bg-neutral text-neutral-content flex items-center justify-center font-semibold shrink-0">
             {(props.post.authorName ?? "?").slice(0, 1).toUpperCase()}
           </div>
           <div class="grow min-w-0">
