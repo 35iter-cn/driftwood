@@ -3,6 +3,7 @@ import { REPORT_HIDE_THRESHOLD } from "../shared/api";
 import type { Env, IngestMessage } from "./env";
 import { markFailed } from "./infra/db";
 import { linksRoute } from "./routes/links";
+import { configRoute } from "./routes/config";
 import { postsRoute } from "./routes/posts";
 import { reportsRoute } from "./routes/reports";
 import { processIngestMessage } from "./services/process-ingest";
@@ -16,6 +17,7 @@ const MAX_DELIVERIES = 3;
 const app = new Hono<{ Bindings: Env }>();
 app.get("/api/health", (c) => c.json({ ok: true }));
 app.route("/", linksRoute);
+app.route("/", configRoute);
 app.route("/", postsRoute);
 app.route("/", reportsRoute);
 

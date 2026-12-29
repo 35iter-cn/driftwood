@@ -1,6 +1,8 @@
-import { createSignal } from "solid-js";
+import { createSignal, onSettled } from "solid-js";
+import { z } from "zod";
 import type { ReportReason } from "../../shared/api";
 import { ApiError, reportPost } from "../lib/api-client";
+import { executeTurnstile } from "../lib/turnstile";
 import { t } from "../lib/i18n";
 
 const REASONS: ReportReason[] = ["copyright", "inappropriate", "broken", "duplicate", "other"];
@@ -10,12 +12,24 @@ export default function ReportDialog(props: { postId: string; onClose: () => voi
   const [note, setNote] = createSignal("");
   const [done, setDone] = createSignal<string | null>(null);
   const [busy, setBusy] = createSignal(false);
+  const [sitekey, setSitekey] = createSignal<string | null>(null);
+
+  onSettled(() => {
+    fetch("/api/config")
+      .then((res) => res.json())
+      .then((body) => {
+        const parsed = z.object({ turnstileSitekey: z.string() }).safeParse(body);
+        if (parsed.success) setSitekey(parsed.data.turnstileSitekey || null);
+      })
+      .catch(() => undefined);
+  });
 
   async function onSubmit(event: Event) {
     event.preventDefault();
     setBusy(true);
     try {
-      await reportPost(props.postId, reason(), note() || null, null);
+      const token = await executeTurnstile(sitekey(), "report");
+      await reportPost(props.postId, reason(), note() || null, token);
       setDone(t("report.done"));
     } catch (err) {
       setDone(err instanceof ApiError ? `${t("submit.failed")} (${err.code})` : t("submit.failed"));
