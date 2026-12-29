@@ -96,7 +96,7 @@ export default function TimelinePage() {
       <section class="space-y-3">
         <h2 class="font-display text-lg font-semibold">{t("feed.heading")}</h2>
         <Show when={loading()}>
-          <Skeleton cards={2} media />
+          <Skeleton cards={2} />
         </Show>
         <For each={failedIds()}>{(_id) => <PlaceholderCard failed />}</For>
         <For each={pendingIds()}>{(_id) => <PlaceholderCard />}</For>

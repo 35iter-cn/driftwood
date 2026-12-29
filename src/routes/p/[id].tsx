@@ -29,7 +29,7 @@ export default function PostPage() {
       </a>
 
       <Show when={!post() && !loadFailed()}>
-        <Skeleton cards={1} media />
+        <Skeleton cards={1} />
       </Show>
 
       <Show when={loadFailed()}>

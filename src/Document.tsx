@@ -25,32 +25,58 @@ export default function Document(props: ParentProps) {
       </head>
       <body>
         <div id="boot-skeleton">
-          <div class="mx-auto flex w-full max-w-[44rem] flex-col gap-4 px-4 pt-6">
-            <div class="cardish">
-              <span class="sk sk-line" style="width: 14rem" />
-              <span class="sk sk-block" style="height: 2.5rem" />
-            </div>
-            <span class="sk sk-line" style="width: 7rem" />
-            <div class="flex flex-col gap-3">
-              <div class="flex items-center gap-3">
-                <span class="sk sk-circle" />
-                <span class="flex grow flex-col gap-1.5">
-                  <span class="sk sk-line" style="width: 8rem" />
-                  <span class="sk sk-line" style="width: 6rem" />
-                </span>
+          <div style="max-width:44rem;margin:0 auto;padding:1.5rem 1rem;display:flex;flex-direction:column;gap:.75rem">
+            <div style="border:1px solid rgba(0,0,0,.1);border-radius:.75rem;padding:1rem;display:flex;flex-direction:column;gap:.75rem">
+              <span class="sk" style="display:block;height:20px;width:14rem"></span>
+              <div style="display:flex;gap:.5rem">
+                <span class="sk" style="height:40px;flex:1 1 0%"></span>
+                <span class="sk" style="height:40px;width:7rem;border-radius:.5rem"></span>
               </div>
-              <span class="sk sk-line" style="width: 100%; max-width: 28rem" />
-              <span class="sk sk-block" style="aspect-ratio: 16 / 9" />
             </div>
-            <div class="flex flex-col gap-3">
-              <div class="flex items-center gap-3">
-                <span class="sk sk-circle" />
-                <span class="flex grow flex-col gap-1.5">
-                  <span class="sk sk-line" style="width: 8rem" />
-                  <span class="sk sk-line" style="width: 6rem" />
-                </span>
-              </div>
-              <span class="sk sk-block" style="aspect-ratio: 4 / 3" />
+            <span class="sk" style="display:block;height:28px;width:7rem"></span>
+            <div style="display:flex;flex-direction:column">
+              <article style="padding-block:.75rem;display:flex;flex-direction:column;gap:.75rem">
+                <div style="display:flex;align-items:center;gap:.75rem">
+                  <span class="sk sk-circle"></span>
+                  <span style="display:flex;flex-direction:column;flex:1 1 0%">
+                    <span class="sk" style="display:block;height:20px;width:8rem"></span>
+                    <span class="sk" style="display:block;height:21px;width:6rem"></span>
+                  </span>
+                </div>
+                <span
+                  class="sk"
+                  style="display:block;height:24px;width:100%;max-width:28rem"
+                ></span>
+                <span
+                  class="sk"
+                  style="display:block;width:100%;aspect-ratio:16/9;border-radius:.75rem"
+                ></span>
+                <div style="display:flex;justify-content:space-between;padding-top:.25rem">
+                  <span class="sk" style="height:32px;width:7rem"></span>
+                  <span class="sk" style="height:32px;width:4.5rem"></span>
+                </div>
+              </article>
+              <article style="padding-block:.75rem;border-top:1px solid rgba(0,0,0,.08);display:flex;flex-direction:column;gap:.75rem">
+                <div style="display:flex;align-items:center;gap:.75rem">
+                  <span class="sk sk-circle"></span>
+                  <span style="display:flex;flex-direction:column;flex:1 1 0%">
+                    <span class="sk" style="display:block;height:20px;width:8rem"></span>
+                    <span class="sk" style="display:block;height:21px;width:6rem"></span>
+                  </span>
+                </div>
+                <span
+                  class="sk"
+                  style="display:block;height:24px;width:100%;max-width:28rem"
+                ></span>
+                <span
+                  class="sk"
+                  style="display:block;width:100%;aspect-ratio:16/9;border-radius:.75rem"
+                ></span>
+                <div style="display:flex;justify-content:space-between;padding-top:.25rem">
+                  <span class="sk" style="height:32px;width:7rem"></span>
+                  <span class="sk" style="height:32px;width:4.5rem"></span>
+                </div>
+              </article>
             </div>
           </div>
         </div>

@@ -165,14 +165,6 @@ export default function Lightbox(props: {
       <span class="pointer-events-none absolute top-[max(0.75rem,env(safe-area-inset-top))] left-4 text-sm text-white/80">
         {index() + 1} / {props.images.length}
       </span>
-      <button
-        type="button"
-        aria-label={t("lightbox.close")}
-        class="absolute top-[max(0.75rem,env(safe-area-inset-top))] right-3 flex h-11 w-11 items-center justify-center rounded-full text-base leading-none text-white/80"
-        onClick={props.onClose}
-      >
-        ×
-      </button>
       <Show when={props.images.length > 1}>
         <button
           type="button"

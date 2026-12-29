@@ -48,7 +48,7 @@ export default function App() {
             <Loading
               fallback={
                 <main class="mx-auto w-full max-w-[44rem] space-y-3 px-4 py-6">
-                  <Skeleton cards={2} media />
+                  <Skeleton cards={2} />
                 </main>
               }
             >
