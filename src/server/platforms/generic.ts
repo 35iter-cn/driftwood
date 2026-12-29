@@ -37,7 +37,7 @@ export const genericAdapter: PlatformAdapter = {
     return s;
   },
 
-  async resolve(url): Promise<ResolvedPost> {
+  async resolve(url, _deps): Promise<ResolvedPost> {
     const res = await fetch(url.toString(), {
       headers: { accept: "text/html,application/xhtml+xml", "user-agent": USER_AGENT },
     });

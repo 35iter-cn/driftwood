@@ -31,7 +31,7 @@ export const twitterAdapter: PlatformAdapter = {
 
   canonical: (url) => `https://x.com/i/status/${statusId(url)}`,
 
-  async resolve(url): Promise<ResolvedPost> {
+  async resolve(url, _deps): Promise<ResolvedPost> {
     const res = await fetch(`https://api.fxtwitter.com/status/${statusId(url)}`, {
       headers: { "user-agent": USER_AGENT },
     });
