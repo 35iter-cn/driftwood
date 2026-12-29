@@ -50,7 +50,7 @@ export default function MediaCarousel(props: {
               <button
                 type="button"
                 aria-label={`${i() + 1} / ${props.images.length}`}
-                class="block w-screen shrink-0 cursor-pointer border-0 bg-transparent p-0 lg:w-[62vw] xl:w-[48vw]"
+                class="block aspect-[3/4] w-screen shrink-0 cursor-pointer border-0 bg-transparent p-0 lg:aspect-[4/3] lg:w-[62vw] xl:w-[48vw]"
                 onClick={(e) => {
                   if (e.detail === 0) props.onOpen(i());
                 }}
@@ -70,7 +70,7 @@ export default function MediaCarousel(props: {
                   decoding="async"
                   alt=""
                   draggable={false}
-                  class="pointer-events-none block h-auto w-full select-none"
+                  class="pointer-events-none block h-full w-full select-none object-cover"
                 />
               </button>
             </HapticWrap>

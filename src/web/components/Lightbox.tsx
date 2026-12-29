@@ -19,7 +19,7 @@ export default function Lightbox(props: {
   const [drag, setDrag] = createSignal(0);
   const [dragging, setDragging] = createSignal(false);
   const [exit, setExit] = createSignal<{ idx: number; dir: number } | null>(null);
-  const [enterFrom, setEnterFrom] = createSignal<1 | -1 | 0>(0);
+  const [enterFrom, setEnterFrom] = createSignal<number>(0);
   let stage: HTMLDivElement | undefined;
   let shown: HTMLImageElement | undefined;
   let opener: HTMLElement | null = null;
@@ -219,7 +219,6 @@ export default function Lightbox(props: {
             ref={(el) => {
               shown = el as HTMLImageElement | undefined;
             }}
-            key={index()}
             src={current().url}
             decoding="async"
             alt=""
