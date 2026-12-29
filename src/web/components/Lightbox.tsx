@@ -168,7 +168,7 @@ export default function Lightbox(props: {
       <button
         type="button"
         aria-label={t("lightbox.close")}
-        class="absolute top-[max(0.75rem,env(safe-area-inset-top))] right-3 flex h-11 w-11 items-center justify-center rounded-full text-xl leading-none text-white/80"
+        class="absolute top-[max(0.75rem,env(safe-area-inset-top))] right-3 flex h-11 w-11 items-center justify-center rounded-full text-base leading-none text-white/80"
         onClick={props.onClose}
       >
         ×
