@@ -39,6 +39,7 @@
   "overrides": [
     {
       "includes": [
+        ".wrangler/**",
         "dist/**",
         ".dryrun/**",
         "file-routes.d.ts"
