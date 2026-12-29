@@ -32,9 +32,9 @@ postsRoute.get("/api/media/:postId/:position", async (c) => {
   const rows = await c.env.DB.prepare("SELECT * FROM media WHERE post_id = ? AND position = ?")
     .bind(c.req.param("postId"), position)
     .first<db.MediaRow>();
-  if (!rows) return c.json({ error: "not_found" }, 404);
+  if (!rows) return c.json({ error: "no_row" }, 404);
   const object = await c.env.MEDIA.get(rows.r2_key);
-  if (!object) return c.json({ error: "not_found" }, 404);
+  if (!object) return c.json({ error: "no_object", key: rows.r2_key }, 404);
   return new Response(object.body, {
     headers: {
       "content-type": rows.content_type,
