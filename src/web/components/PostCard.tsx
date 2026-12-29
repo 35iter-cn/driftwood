@@ -27,7 +27,9 @@ export default function PostCard(props: { post: PostView; onReport?: (id: string
             <time
               class="text-xs opacity-50"
               datetime={new Date(props.post.publishedAt).toISOString()}
-              title={new Date(props.post.publishedAt).toISOString().slice(0, 10)}
+              title={new Intl.DateTimeFormat(locale() === "zh" ? "zh-CN" : "en-US", {
+                dateStyle: "long",
+              }).format(new Date(props.post.publishedAt))}
             >
               {new Intl.DateTimeFormat(locale() === "zh" ? "zh-CN" : "en-US", {
                 year: "2-digit",
