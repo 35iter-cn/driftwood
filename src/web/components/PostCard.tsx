@@ -1,9 +1,10 @@
 import { For } from "solid-js";
 import type { PostView } from "../../shared/api";
-import { t } from "../lib/i18n";
+import { t, useLocale } from "../lib/i18n";
 import LazyVideo from "./LazyVideo";
 
 export default function PostCard(props: { post: PostView; onReport?: (id: string) => void }) {
+  const [locale] = useLocale();
   const visibleMedia = () => props.post.media.filter((m) => m.kind !== "poster");
   const posterUrl = () => props.post.media.find((m) => m.kind === "poster")?.url;
   return (
@@ -26,8 +27,13 @@ export default function PostCard(props: { post: PostView; onReport?: (id: string
             <time
               class="text-xs opacity-50"
               datetime={new Date(props.post.publishedAt).toISOString()}
+              title={new Date(props.post.publishedAt).toISOString().slice(0, 10)}
             >
-              {new Date(props.post.publishedAt).toISOString().slice(0, 10)}
+              {new Intl.DateTimeFormat(locale() === "zh" ? "zh-CN" : "en-US", {
+                year: "2-digit",
+                month: "numeric",
+                day: "numeric",
+              }).format(new Date(props.post.publishedAt))}
             </time>
           )}
         </header>

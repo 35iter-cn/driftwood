@@ -3,7 +3,7 @@ import { t } from "../web/lib/i18n";
 
 export default function AboutPage() {
   return (
-    <main class="mx-auto w-full max-w-4xl space-y-4 px-4 py-6">
+    <main class="mx-auto w-full max-w-2xl space-y-4 px-4 py-6">
       <Title>About — Driftwood</Title>
       <section class="prose prose-sm">
         <h2 class="font-display text-lg font-semibold">{t("about.title")}</h2>

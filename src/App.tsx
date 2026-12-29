@@ -17,8 +17,8 @@ export default function App() {
           <>
             <Title>Driftwood</Title>
             <header class="navbar bg-base-100 border-b border-base-200">
-              <div class="mx-auto flex w-full max-w-4xl items-center justify-between px-4">
-                <a href="/" class="font-display text-lg tracking-tight font-bold">
+              <div class="mx-auto flex w-full max-w-2xl items-center justify-between px-4">
+                <a href="/" class="text-lg font-bold tracking-tight">
                   Driftwood
                 </a>
                 <nav class="flex gap-3 text-sm">

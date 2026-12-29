@@ -20,14 +20,14 @@
 
 .timeline-item {
   position: relative;
-  padding-block: 1.25rem;
+  padding-block: 0.75rem;
 }
 
 .timeline-item::before {
   content: "";
   position: absolute;
   left: calc(-1.25rem - 4px);
-  top: 1.6rem;
+  top: 1.15rem;
   width: 7px;
   height: 7px;
   border-radius: 9999px;
