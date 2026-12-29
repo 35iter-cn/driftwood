@@ -40,3 +40,8 @@
 - body 取 **16**（网页惯例；17 的 iOS 原生手感方案留档不采用）。
 - 徽章与 caption 步统一 **12px**（app.css `.badge` 钉住字号）。
 - muted token 命名 **--color-muted / text-muted**：light oklch(42% 0.015 170)、dark oklch(75% 0.01 170)，对各自底色过 AA。
+
+## 6. 实施记录
+
+- 2026-12-29 晚（Hao 指令）：预览层 × 关闭钮移除——背景点按、Esc、下滑三路径保留；按钮属冗余控件。
+- 同轮：Skeleton 与壳骨架改为镜像 PostCard chrome（同 .timeline-item padding、divide、头像行 41px、正文线 24px、含页脚行），壳骨架排版全走内联 style 自包含于关键 CSS 之前；延迟 fetch 探针下骨架相与真实相同构零位移（高度序列与 footer top 完全一致）。残余差仅来自内容本身（如纯文本帖无媒体块），属可接受方差。
