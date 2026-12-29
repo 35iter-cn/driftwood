@@ -162,13 +162,13 @@ export default function Lightbox(props: {
         />
       </div>
 
-      <span class="pointer-events-none absolute top-[max(0.75rem,env(safe-area-inset-top))] left-4 text-xs text-white/70">
+      <span class="pointer-events-none absolute top-[max(0.75rem,env(safe-area-inset-top))] left-4 text-sm text-white/80">
         {index() + 1} / {props.images.length}
       </span>
       <button
         type="button"
         aria-label={t("lightbox.close")}
-        class="absolute top-[max(0.75rem,env(safe-area-inset-top))] right-3 rounded-full p-2 text-xl leading-none text-white/80"
+        class="absolute top-[max(0.75rem,env(safe-area-inset-top))] right-3 flex h-11 w-11 items-center justify-center rounded-full text-xl leading-none text-white/80"
         onClick={props.onClose}
       >
         ×
@@ -177,7 +177,7 @@ export default function Lightbox(props: {
         <button
           type="button"
           aria-label={t("carousel.previous")}
-          class="absolute top-1/2 left-2 hidden -translate-y-1/2 rounded-full bg-white/10 p-2 text-white/80 md:block"
+          class="absolute top-1/2 left-2 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/10 text-white/80 md:flex"
           onClick={() => switchTo(index() - 1)}
         >
           ‹
@@ -185,7 +185,7 @@ export default function Lightbox(props: {
         <button
           type="button"
           aria-label={t("carousel.next")}
-          class="absolute top-1/2 right-2 hidden -translate-y-1/2 rounded-full bg-white/10 p-2 text-white/80 md:block"
+          class="absolute top-1/2 right-2 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/10 text-white/80 md:flex"
           onClick={() => switchTo(index() + 1)}
         >
           ›

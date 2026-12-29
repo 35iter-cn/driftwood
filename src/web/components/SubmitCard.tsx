@@ -54,7 +54,7 @@ export default function SubmitCard(props: { onAccepted: (id: string) => void }) 
             {t("submit.button")}
           </button>
         </form>
-        {notice() && <p class="text-xs opacity-70">{notice()}</p>}
+        {notice() && <p class="text-sm text-muted">{notice()}</p>}
       </div>
     </section>
   );

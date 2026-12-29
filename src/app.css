@@ -7,6 +7,7 @@
 
 /* Display voice for the wordmark and section headings; body stays sans. */
 @theme {
+  --color-muted: oklch(42% 0.015 170);
   --font-display:
     "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
 }
@@ -59,6 +60,10 @@ footer {
   50% {
     opacity: 0.55;
   }
+}
+
+.badge {
+  font-size: 0.75rem;
 }
 
 .sk {
@@ -123,6 +128,7 @@ html[data-theme="light"] {
 }
 
 html[data-theme="dark"] {
+  --color-muted: oklch(75% 0.01 170);
   --color-base-100: oklch(21% 0.01 170);
   --color-base-200: oklch(30% 0.014 170);
   --color-base-300: oklch(38% 0.016 170);

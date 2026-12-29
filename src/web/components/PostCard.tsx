@@ -38,14 +38,14 @@ export default function PostCard(props: {
             <span class="block font-semibold leading-tight truncate">
               {props.post.authorName ?? "unknown"}
             </span>
-            <span class="block text-xs opacity-60">
+            <span class="block text-sm text-muted">
               {props.post.authorHandle ? `@${props.post.authorHandle} · ` : ""}
-              <span class="badge badge-outline badge-xs align-middle">{props.post.platform}</span>
+              <span class="badge badge-outline align-middle">{props.post.platform}</span>
             </span>
           </span>
           {props.post.publishedAt && (
             <time
-              class="text-xs opacity-50"
+              class="text-sm text-muted"
               datetime={new Date(props.post.publishedAt).toISOString()}
               title={new Intl.DateTimeFormat(locale() === "zh" ? "zh-CN" : "en-US", {
                 dateStyle: "long",
@@ -57,7 +57,7 @@ export default function PostCard(props: {
         </a>
 
         {props.post.text && (
-          <p class="text-[15px] leading-relaxed whitespace-pre-wrap">{props.post.text}</p>
+          <p class="text-base leading-relaxed whitespace-pre-wrap">{props.post.text}</p>
         )}
 
         {props.detail ? (
@@ -102,10 +102,10 @@ export default function PostCard(props: {
         )}
 
         {props.post.videoDegraded && (
-          <p class="text-xs opacity-70">⚠ {t("card.videoNotArchived")}</p>
+          <p class="text-sm text-muted">⚠ {t("card.videoNotArchived")}</p>
         )}
         {props.post.mediaSkipped > 0 && (
-          <p class="text-xs opacity-50">
+          <p class="text-sm text-muted">
             {t("card.mediaSkipped").replace("{n}", String(props.post.mediaSkipped))}
           </p>
         )}

@@ -75,7 +75,7 @@ export default function MediaCarousel(props: {
       <button
         type="button"
         aria-label={t("carousel.previous")}
-        class="absolute top-1/2 left-2 hidden -translate-y-1/2 rounded-full bg-black/45 p-1.5 text-white opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 md:block"
+        class="absolute top-1/2 left-2 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-white opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 md:flex"
         onClick={() => step(index() - 1)}
       >
         ‹
@@ -83,7 +83,7 @@ export default function MediaCarousel(props: {
       <button
         type="button"
         aria-label={t("carousel.next")}
-        class="absolute top-1/2 right-2 hidden -translate-y-1/2 rounded-full bg-black/45 p-1.5 text-white opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 md:block"
+        class="absolute top-1/2 right-2 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-white opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 md:flex"
         onClick={() => step(index() + 1)}
       >
         ›
@@ -95,11 +95,15 @@ export default function MediaCarousel(props: {
             {(_, i) => (
               <button
                 type="button"
-                class={`h-1.5 w-1.5 rounded-full ${i() === index() ? "bg-accent" : "bg-base-300"}`}
+                class="flex h-6 w-6 items-center justify-center"
                 aria-label={`${i() + 1} / ${props.images.length}`}
                 aria-current={i() === index() ? "true" : undefined}
                 onClick={() => step(i())}
-              />
+              >
+                <span
+                  class={`h-1.5 w-1.5 rounded-full ${i() === index() ? "bg-accent" : "bg-base-300"}`}
+                />
+              </button>
             )}
           </For>
         </div>

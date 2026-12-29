@@ -4,11 +4,11 @@
 
 ## 1. 来源规范
 
-| 规范 | 链接 | 本文件借用的数值 |
-| --- | --- | --- |
-| Apple HIG | https://developer.apple.com/design/human-interface-guidelines/typography.md ・ /buttons.md ・ /accessibility.md | iOS 默认正文 17pt／最小 11pt；按钮命中区 44×44pt（极限 28×28）；控件留白 12–24pt |
-| Material Design 3 | https://m3.material.io/foundations/designing/structure ・ /styles/spacing/overview ・ /styles/typography/applying-type | 触摸目标 48×48dp、间距 ≥8dp；间距系统 8dp 倍率；行高比正文类 1.5、标题类 1.2 |
-| WCAG 2.2 | https://www.w3.org/TR/WCAG22/#target-size-minimum | 指针目标 ≥24×24 CSS px（AA）、增强档 44；对比度 AA 小字 4.5:1、大字与纯图形 3:1 |
+| 规范              | 链接                                                                                                                   | 本文件借用的数值                                                                 |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| Apple HIG         | https://developer.apple.com/design/human-interface-guidelines/typography.md ・ /buttons.md ・ /accessibility.md        | iOS 默认正文 17pt／最小 11pt；按钮命中区 44×44pt（极限 28×28）；控件留白 12–24pt |
+| Material Design 3 | https://m3.material.io/foundations/designing/structure ・ /styles/spacing/overview ・ /styles/typography/applying-type | 触摸目标 48×48dp、间距 ≥8dp；间距系统 8dp 倍率；行高比正文类 1.5、标题类 1.2     |
+| WCAG 2.2          | https://www.w3.org/TR/WCAG22/#target-size-minimum                                                                      | 指针目标 ≥24×24 CSS px（AA）、增强档 44；对比度 AA 小字 4.5:1、大字与纯图形 3:1  |
 
 ## 2. 单位换算裁定
 
@@ -23,17 +23,17 @@
 
 ## 4. 现状审计差清单（2026-12-29 生产实测）
 
-| 现状 | 位置 | 基线要求 |
-| --- | --- | --- |
-| 正文 15px | PostCard text-[15px] | body 16 |
-| meta/日期/footer 12px 当正文用 | text-xs 多处 | secondary 14；footer 可留 caption 但需对比度达标 |
-| 预览层计数器 12px | Lightbox span text-xs | secondary 14 |
-| 关闭按钮命中盒 ≈36×36 | Lightbox p-2 text-xl | ≥44×44 |
-| 轮播圆点命中盒 6×6 | MediaCarousel dots h-1.5 w-1.5 | 视觉可小、命中盒 ≥24（padding 扩） |
-| 轮播箭头命中盒 ≈28 | MediaCarousel / Lightbox p-1.5/p-2 | ≥44×44 |
-| 平台徽章 10px | badge badge-outline badge-xs | caption 步统一（12 或定稿值） |
-| opacity-50/60 灰字 | 多处 | muted token 达 AA |
-| 404 标题 20px 孤例 | [...404].tsx text-xl | 归 display 步 |
+| 现状                           | 位置                               | 基线要求                                         |
+| ------------------------------ | ---------------------------------- | ------------------------------------------------ |
+| 正文 15px                      | PostCard text-[15px]               | body 16                                          |
+| meta/日期/footer 12px 当正文用 | text-xs 多处                       | secondary 14；footer 可留 caption 但需对比度达标 |
+| 预览层计数器 12px              | Lightbox span text-xs              | secondary 14                                     |
+| 关闭按钮命中盒 ≈36×36          | Lightbox p-2 text-xl               | ≥44×44                                           |
+| 轮播圆点命中盒 6×6             | MediaCarousel dots h-1.5 w-1.5     | 视觉可小、命中盒 ≥24（padding 扩）               |
+| 轮播箭头命中盒 ≈28             | MediaCarousel / Lightbox p-1.5/p-2 | ≥44×44                                           |
+| 平台徽章 10px                  | badge badge-outline badge-xs       | caption 步统一（12 或定稿值）                    |
+| opacity-50/60 灰字             | 多处                               | muted token 达 AA                                |
+| 404 标题 20px 孤例             | [...404].tsx text-xl               | 归 display 步                                    |
 
 ## 5. 未决项
 

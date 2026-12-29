@@ -94,7 +94,7 @@ export default function TimelinePage() {
       <SubmitCard onAccepted={trackSubmission} />
 
       <section class="space-y-3">
-        <h2 class="font-display text-base font-semibold">{t("feed.heading")}</h2>
+        <h2 class="font-display text-lg font-semibold">{t("feed.heading")}</h2>
         <Show when={loading()}>
           <Skeleton cards={2} media />
         </Show>
@@ -108,7 +108,7 @@ export default function TimelinePage() {
             failedIds().length === 0
           }
         >
-          <p class="text-sm opacity-60">{t("feed.empty")}</p>
+          <p class="text-sm text-muted">{t("feed.empty")}</p>
         </Show>
         <div class="divide-y divide-base-200">
           <For each={posts()}>

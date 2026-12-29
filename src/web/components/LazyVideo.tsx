@@ -109,7 +109,7 @@ export default function LazyVideo(props: {
             </span>
           </Show>
           <Show when={muted()}>
-            <span class="pointer-events-none absolute top-2 right-2 text-[10px] text-white/60">
+            <span class="pointer-events-none absolute top-2 right-2 text-xs text-white/80">
               {t("media.soundOff")}
             </span>
           </Show>

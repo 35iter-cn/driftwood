@@ -67,7 +67,7 @@ export default function ReportDialog(props: { postId: string; onClose: () => voi
         <h3 id="report-dialog-title" class="font-bold text-sm pr-8">
           {t("report.title")}
         </h3>
-        <p class="text-xs opacity-60 mt-1">{t("report.hint")}</p>
+        <p class="text-sm text-muted mt-1">{t("report.hint")}</p>
         <fieldset class="mt-3 flex flex-col gap-2">
           <legend class="sr-only">Reason</legend>
           {REASONS.map((r) => (
@@ -90,7 +90,7 @@ export default function ReportDialog(props: { postId: string; onClose: () => voi
           value={note()}
           onInput={(e) => setNote(e.currentTarget.value)}
         />
-        {done() && <p class="text-xs mt-2">{done()}</p>}
+        {done() && <p class="text-sm mt-2">{done()}</p>}
         <div class="modal-action">
           <button class="btn btn-ghost btn-sm" type="button" onClick={props.onClose}>
             {t("report.close")}

@@ -8,7 +8,7 @@ export default function AboutPage() {
       <section class="prose prose-sm">
         <h2 class="font-display text-lg font-semibold">{t("about.title")}</h2>
         <p class="text-sm leading-relaxed">{t("about.body1")}</p>
-        <p class="text-sm leading-relaxed opacity-70">{t("about.body2")}</p>
+        <p class="text-sm leading-relaxed text-muted">{t("about.body2")}</p>
       </section>
     </main>
   );
