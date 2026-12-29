@@ -21,7 +21,7 @@ export default function PostPage() {
   });
 
   return (
-    <main class="mx-auto w-full max-w-2xl space-y-3 px-4 py-6">
+    <main class="mx-auto w-full max-w-[44rem] space-y-3 px-4 py-6">
       <Title>Entry — Driftwood</Title>
       <a href="/" class="link link-primary text-sm">
         {t("detail.back")}
