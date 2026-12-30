@@ -107,11 +107,6 @@ export async function processIngestMessage(
         }
         hlsFallback = true;
         if (advanced.outcome === "continue") {
-          for (const plan of advanced.carryPlans ?? []) {
-            if (!carryPlans.some((existing) => existing.masterUrl === plan.masterUrl)) {
-              carryPlans.push(plan);
-            }
-          }
           if (attempt + 1 < MAX_HLS_CONTINUATIONS) {
             const carry: IngestCarry = {
               items: [
