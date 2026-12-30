@@ -3,6 +3,7 @@ import { createEffect, createMemo, createSignal, onCleanup, onSettled, Show } fr
 import type { MediaView } from "../../shared/api";
 import { hapticTick } from "../lib/haptics";
 import { t } from "../lib/i18n";
+import { postersOf, slidesOf } from "../lib/media";
 import CarouselArrow from "./CarouselArrow";
 import VideoPlayer from "./VideoPlayer";
 
@@ -32,8 +33,8 @@ export default function Lightbox(props: {
   let lastT = 0;
   let velocity = 0;
 
-  const slides = createMemo(() => props.media.filter((m) => m.kind !== "poster"));
-  const posters = createMemo(() => props.media.filter((m) => m.kind === "poster"));
+  const slides = createMemo(() => slidesOf(props.media));
+  const posters = createMemo(() => postersOf(props.media));
 
   function clamp(value: number, min: number, max: number): number {
     return Math.max(min, Math.min(max, value));

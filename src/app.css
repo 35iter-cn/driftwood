@@ -29,11 +29,11 @@ html {
   --color-base-100: oklch(97.5% 0.008 255);
   --color-base-200: oklch(93% 0.01 255);
   --color-base-300: oklch(88% 0.012 255);
-  --font-display:
-    "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
 }
 
-.font-display {
+h1,
+h2,
+h3 {
   line-height: 1.15;
 }
 

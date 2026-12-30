@@ -81,6 +81,12 @@ export default function VideoPlayer(props: {
 
   onSettled(() => {
     reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (props.mode === "lightbox") {
+      void video?.play().catch(() => {
+        setMuted(true);
+        void video?.play().catch(() => undefined);
+      });
+    }
     if (props.mode === "inline") {
       window.addEventListener("scroll", check, { passive: true });
       window.addEventListener("resize", check);
@@ -101,9 +107,22 @@ export default function VideoPlayer(props: {
   const ratioStyle = props.width && props.height ? `${props.width} / ${props.height}` : undefined;
 
   const toggleFullscreen = (): void => {
-    if (!shell) return;
-    if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
-    else void shell.requestFullscreen().catch(() => undefined);
+    if (!shell || !video) return;
+    if (document.fullscreenElement) {
+      void document.exitFullscreen().catch(() => undefined);
+      return;
+    }
+    const iosVideo = video as HTMLVideoElement & { webkitEnterFullscreen?: () => void };
+    if (typeof shell.requestFullscreen === "function") {
+      void shell
+        .requestFullscreen()
+        .catch(() => {
+          if (iosVideo.webkitEnterFullscreen) iosVideo.webkitEnterFullscreen();
+        })
+        .catch(() => undefined);
+    } else if (iosVideo.webkitEnterFullscreen) {
+      iosVideo.webkitEnterFullscreen();
+    }
   };
 
   return (
@@ -148,17 +167,9 @@ export default function VideoPlayer(props: {
 
       <Show when={props.mode === "lightbox"}>
         <div
-          class="player-bar pointer-events-auto absolute inset-x-0 bottom-0 z-10 flex items-center gap-2 bg-gradient-to-t from-black/75 to-transparent px-4 pt-8 pb-2 opacity-100 transition-opacity duration-150 md:opacity-0 md:group-hover/vp:opacity-100 md:focus-within:opacity-100"
+          class="player-bar pointer-events-auto absolute inset-x-0 bottom-0 z-10 flex flex-col gap-2 bg-gradient-to-t from-black/75 to-transparent px-4 pt-8 pb-2 opacity-100 transition-opacity duration-150 md:opacity-0 md:group-hover/vp:opacity-100 md:focus-within:opacity-100"
           onPointerDown={(e) => e.stopPropagation()}
         >
-          <button
-            type="button"
-            aria-label={playing() ? t("player.pause") : t("player.play")}
-            class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-white hover:bg-white/20"
-            onClick={(e) => togglePlay(e)}
-          >
-            {playing() ? <Pause size={16} /> : <Play size={16} />}
-          </button>
           <input
             type="range"
             aria-label={t("player.seek")}
@@ -166,54 +177,68 @@ export default function VideoPlayer(props: {
             max={duration() || 0}
             step={0.1}
             value={time()}
-            class="h-1 min-w-0 flex-1 accent-white"
+            class="h-1 w-full accent-white"
             onInput={(e) => {
               const v = Number((e.target as HTMLInputElement).value);
               setTime(v);
               if (video) video.currentTime = v;
             }}
           />
-          <span class="shrink-0 text-white tabular-nums">
-            {fmt(time())} / {fmt(duration())}
-          </span>
-          <button
-            type="button"
-            aria-label={muted() ? t("player.unmute") : t("player.mute")}
-            class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-white hover:bg-white/20"
-            onClick={(e) => {
-              e.stopPropagation();
-              setMuted((m) => !m);
-              if (video) video.volume = volume();
-            }}
-          >
-            {muted() ? <VolumeX size={16} /> : <Volume2 size={16} />}
-          </button>
-          <input
-            type="range"
-            aria-label={t("player.volume")}
-            min={0}
-            max={1}
-            step={0.05}
-            value={volume()}
-            class="h-1 w-20 shrink-0 accent-white"
-            onInput={(e) => {
-              const v = Number((e.target as HTMLInputElement).value);
-              setVolume(v);
-              setMuted(v === 0);
-              if (video) video.volume = v;
-            }}
-          />
-          <button
-            type="button"
-            aria-label={t("player.fullscreen")}
-            class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-white hover:bg-white/20"
-            onClick={(e) => {
-              e.stopPropagation();
-              toggleFullscreen();
-            }}
-          >
-            <Maximize size={16} />
-          </button>
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <button
+                type="button"
+                aria-label={playing() ? t("player.pause") : t("player.play")}
+                class="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-white hover:bg-white/20"
+                onClick={(e) => togglePlay(e)}
+              >
+                {playing() ? <Pause size={16} /> : <Play size={16} />}
+              </button>
+              <span class="shrink-0 text-white tabular-nums">
+                {duration() - time() > 0 ? `-${fmt(duration() - time())}` : fmt(time())}
+              </span>
+            </div>
+            <div class="group/vol relative flex items-center gap-1">
+              <input
+                type="range"
+                aria-label={t("player.volume")}
+                min={0}
+                max={1}
+                step={0.05}
+                value={volume()}
+                class="pointer-events-none absolute right-0 bottom-full mb-2 hidden h-24 w-6 accent-white opacity-0 transition-opacity [writing-mode:vertical-lr] group-hover/vol:pointer-events-auto group-hover/vol:opacity-100 md:block"
+                onInput={(e) => {
+                  const v = Number((e.target as HTMLInputElement).value);
+                  setVolume(v);
+                  setMuted(v === 0);
+                  if (video) video.volume = v;
+                }}
+              />
+              <button
+                type="button"
+                aria-label={muted() ? t("player.unmute") : t("player.mute")}
+                class="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-white hover:bg-white/20"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setMuted((m) => !m);
+                  if (video) video.volume = volume();
+                }}
+              >
+                {muted() ? <VolumeX size={16} /> : <Volume2 size={16} />}
+              </button>
+              <button
+                type="button"
+                aria-label={t("player.fullscreen")}
+                class="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-white hover:bg-white/20"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  toggleFullscreen();
+                }}
+              >
+                <Maximize size={16} />
+              </button>
+            </div>
+          </div>
         </div>
       </Show>
 

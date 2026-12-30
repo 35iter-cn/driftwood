@@ -1,6 +1,7 @@
 import { createMemo, createSignal, For, Show } from "solid-js";
 import type { MediaView } from "../../shared/api";
 import { t } from "../lib/i18n";
+import { hasPortraitVideo, postersOf, slidesOf } from "../lib/media";
 import CarouselArrow from "./CarouselArrow";
 import HapticWrap from "./HapticWrap";
 import VideoPlayer from "./VideoPlayer";
@@ -16,16 +17,14 @@ export default function MediaCarousel(props: {
 
   const slides = createMemo(() => {
     let videos = 0;
-    return props.media
-      .filter((m) => m.kind !== "poster")
-      .map((media, i) => ({
-        media,
-        index: i,
-        videoOrdinal: media.kind === "video" ? videos++ : -1,
-      }));
+    return slidesOf(props.media).map((media, i) => ({
+      media,
+      index: i,
+      videoOrdinal: media.kind === "video" ? videos++ : -1,
+    }));
   });
 
-  const posters = createMemo(() => props.media.filter((m) => m.kind === "poster"));
+  const posters = createMemo(() => postersOf(props.media));
 
   function buttons(): HTMLButtonElement[] {
     return track ? [...track.querySelectorAll("button")] : [];
@@ -72,7 +71,11 @@ export default function MediaCarousel(props: {
     <div class="group relative">
       <fieldset
         ref={(el) => (track = el)}
-        class="no-scrollbar relative left-1/2 ml-[-50vw] flex w-screen min-w-0 lg:left-0 lg:ml-0 lg:w-full h-[clamp(240px,calc((min(100vw,44rem)-2rem)*0.6),400px)] snap-x snap-mandatory gap-2 overflow-x-auto"
+        class={`no-scrollbar relative -mx-4 flex w-auto min-w-0 px-4 scroll-p-4 lg:mx-0 lg:w-full lg:px-0 lg:scroll-p-0 ${
+          hasPortraitVideo(props.media)
+            ? "h-[clamp(280px,calc((min(100vw,44rem)-2rem)*0.8),560px)]"
+            : "h-[clamp(240px,calc((min(100vw,44rem)-2rem)*0.6),400px)]"
+        } snap-x snap-mandatory gap-2 overflow-x-auto`}
         onScroll={onScroll}
         onKeyDown={onKey}
       >

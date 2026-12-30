@@ -94,7 +94,7 @@ export default function TimelinePage() {
       <SubmitCard onAccepted={trackSubmission} />
 
       <section class="space-y-2">
-        <h2 class="font-display font-bold">{t("feed.heading")}</h2>
+        <h2 class="font-bold">{t("feed.heading")}</h2>
         <Show when={loading()}>
           <Skeleton cards={2} />
         </Show>
