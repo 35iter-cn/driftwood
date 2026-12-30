@@ -39,6 +39,7 @@ export async function processIngestMessage(
     if (ref.hls?.masterUrl) {
       const ladder = await storeHlsLadder(env, postId, ref.hls);
       if (ladder) {
+        console.log("hls-stored", postId, ladder.r2Key, ladder.byteSize);
         await db.upsertMedia(env, {
           postId,
           kind: "hls",
@@ -53,6 +54,7 @@ export async function processIngestMessage(
         continue;
       }
       hlsFallback = true;
+      console.log("hls-fallback-to-single", postId, nextPosition);
     }
     const stored = await storeMedia(env, postId, ref, nextPosition);
     if (!stored) {
