@@ -1,9 +1,12 @@
 import { Maximize, Pause, Play, Volume2, VolumeX } from "@lucide/solid";
-import { createSignal, onSettled, Show } from "solid-js";
+import { createEffect, createSignal, onCleanup, onSettled, Show } from "solid-js";
 import { hapticTick } from "../lib/haptics";
 import { t } from "../lib/i18n";
 
 const EDGE = 300;
+const NATIVE_HLS =
+  typeof document !== "undefined" &&
+  document.createElement("video").canPlayType("application/vnd.apple.mpegurl") !== "";
 let lockRelease: (() => void) | null = null;
 let release: () => void = () => {};
 
@@ -18,6 +21,7 @@ export default function VideoPlayer(props: {
   poster?: string;
   width?: number;
   height?: number;
+  contentType?: string;
   mode: "inline" | "lightbox";
 }) {
   const [active, setActive] = createSignal(props.mode === "lightbox");
@@ -26,9 +30,37 @@ export default function VideoPlayer(props: {
   const [volume, setVolume] = createSignal(0.8);
   const [time, setTime] = createSignal(0);
   const [duration, setDuration] = createSignal(0);
+  const [videoEl, setVideoEl] = createSignal<HTMLVideoElement | undefined>(undefined);
   let shell: HTMLElement | undefined;
   let video: HTMLVideoElement | undefined;
   let reduced = false;
+
+  const hlsManaged = props.contentType === "application/vnd.apple.mpegurl" && !NATIVE_HLS;
+
+  createEffect(
+    () => (hlsManaged ? videoEl() : undefined),
+    (el) => {
+      if (!el) return;
+      let disposed = false;
+      let hls:
+        | {
+            loadSource(url: string): void;
+            attachMedia(media: HTMLMediaElement): void;
+            destroy(): void;
+          }
+        | undefined;
+      void import("hls.js").then(({ default: Hls }) => {
+        if (disposed || videoEl() !== el) return;
+        hls = new Hls({});
+        hls.loadSource(props.url);
+        hls.attachMedia(el);
+      });
+      onCleanup(() => {
+        disposed = true;
+        hls?.destroy();
+      });
+    },
+  );
 
   function check(): void {
     if (props.mode !== "inline" || active() || !shell) return;
@@ -133,12 +165,15 @@ export default function VideoPlayer(props: {
     >
       <Show when={active()}>
         <video
-          ref={(el) => (video = el as HTMLVideoElement | undefined)}
+          ref={(el) => {
+            video = el as HTMLVideoElement | undefined;
+            setVideoEl(video);
+          }}
           muted={muted()}
           playsinline
           preload="metadata"
           poster={props.poster}
-          src={props.url}
+          src={hlsManaged ? undefined : props.url}
           class="absolute inset-0 h-full w-full bg-neutral object-contain"
           onTimeUpdate={onTime}
           onPlay={onTime}

@@ -1,8 +1,12 @@
-import type { MediaView } from "../../shared/api";
+import type { MediaKind, MediaView } from "../../shared/api";
+
+export function isVideoKind(kind: MediaKind): boolean {
+  return kind === "video" || kind === "hls";
+}
 
 export function slidesOf(media: MediaView[]): MediaView[] {
-  const videos = media.filter((m) => m.kind === "video");
-  const rest = media.filter((m) => m.kind !== "video" && m.kind !== "poster");
+  const videos = media.filter((m) => isVideoKind(m.kind));
+  const rest = media.filter((m) => !isVideoKind(m.kind) && m.kind !== "poster");
   return [...videos, ...rest];
 }
 
@@ -11,5 +15,5 @@ export function postersOf(media: MediaView[]): MediaView[] {
 }
 
 export function hasPortraitVideo(media: MediaView[]): boolean {
-  return media.some((m) => m.kind === "video" && m.width && m.height && m.height > m.width);
+  return media.some((m) => isVideoKind(m.kind) && m.width && m.height && m.height > m.width);
 }

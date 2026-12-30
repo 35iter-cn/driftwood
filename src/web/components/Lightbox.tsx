@@ -3,7 +3,7 @@ import { createEffect, createMemo, createSignal, onCleanup, onSettled, Show } fr
 import type { MediaView } from "../../shared/api";
 import { hapticTick } from "../lib/haptics";
 import { t } from "../lib/i18n";
-import { postersOf, slidesOf } from "../lib/media";
+import { isVideoKind, postersOf, slidesOf } from "../lib/media";
 import CarouselArrow from "./CarouselArrow";
 import VideoPlayer from "./VideoPlayer";
 
@@ -194,7 +194,7 @@ export default function Lightbox(props: {
   const current = () => slides()[index()];
 
   function renderSlide(m: MediaView, videoOrdinal: number, extraClass: string, withZoom: boolean) {
-    if (m.kind === "video") {
+    if (isVideoKind(m.kind)) {
       return (
         <div
           class={`relative h-full max-w-full ${extraClass}`}
@@ -205,6 +205,7 @@ export default function Lightbox(props: {
             poster={posters()[videoOrdinal]?.url}
             width={m.width ?? undefined}
             height={m.height ?? undefined}
+            contentType={m.contentType}
             mode="lightbox"
           />
         </div>
@@ -231,7 +232,7 @@ export default function Lightbox(props: {
   function ordinalOf(m: MediaView): number {
     const all = slides();
     let count = -1;
-    for (const s of all.slice(0, all.indexOf(m) + 1)) if (s.kind === "video") count++;
+    for (const s of all.slice(0, all.indexOf(m) + 1)) if (isVideoKind(s.kind)) count++;
     void videoOrdinalCounter;
     return count;
   }
@@ -271,7 +272,7 @@ export default function Lightbox(props: {
             current(),
             ordinalOf(current()),
             enterFrom() === 1 ? "lb-enter-right" : enterFrom() === -1 ? "lb-enter-left" : "lb-fade",
-            current().kind !== "video",
+            !isVideoKind(current().kind),
           )}
         </div>
       </div>
