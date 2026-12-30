@@ -1,7 +1,7 @@
 import { createMemo, createSignal, For, Show } from "solid-js";
 import type { MediaView } from "../../shared/api";
 import { t } from "../lib/i18n";
-import { hasPortraitVideo, postersOf, slidesOf } from "../lib/media";
+import { postersOf, slidesOf } from "../lib/media";
 import CarouselArrow from "./CarouselArrow";
 import HapticWrap from "./HapticWrap";
 import VideoPlayer from "./VideoPlayer";
@@ -25,6 +25,20 @@ export default function MediaCarousel(props: {
   });
 
   const posters = createMemo(() => postersOf(props.media));
+
+  const FALLBACK_ASPECT: Record<string, number> = {
+    video: 16 / 9,
+    image: 4 / 3,
+  };
+
+  const aspectOf = (m: MediaView): number =>
+    m.width && m.height ? m.width / m.height : (FALLBACK_ASPECT[m.kind] ?? 4 / 3);
+
+  const maxAspect = createMemo(() => {
+    let m = 0;
+    for (const s of slides()) m = Math.max(m, aspectOf(s.media));
+    return m || 4 / 3;
+  });
 
   function buttons(): HTMLButtonElement[] {
     return track ? [...track.querySelectorAll("button")] : [];
@@ -68,14 +82,10 @@ export default function MediaCarousel(props: {
   }
 
   return (
-    <div class="group relative">
+    <div class="@container group relative" style={{ "--dw-max-aspect": String(maxAspect()) }}>
       <fieldset
         ref={(el) => (track = el)}
-        class={`no-scrollbar relative -mx-4 flex w-auto min-w-0 px-4 scroll-p-4 lg:mx-0 lg:w-full lg:px-0 lg:scroll-p-0 ${
-          hasPortraitVideo(props.media)
-            ? "h-[clamp(280px,calc((min(100vw,44rem)-2rem)*0.8),560px)]"
-            : "h-[clamp(240px,calc((min(100vw,44rem)-2rem)*0.6),400px)]"
-        } snap-x snap-mandatory gap-2 overflow-x-auto`}
+        class={`no-scrollbar relative -mx-4 flex w-auto min-w-0 px-4 scroll-p-4 lg:mx-0 lg:w-full lg:px-0 lg:scroll-p-0 ${"h-[clamp(160px,calc(100cqw/var(--dw-max-aspect)),560px)]"} snap-x snap-mandatory gap-2 overflow-x-auto`}
         onScroll={onScroll}
         onKeyDown={onKey}
       >
@@ -90,9 +100,7 @@ export default function MediaCarousel(props: {
                   "aspect-ratio":
                     s.media.width && s.media.height
                       ? `${s.media.width} / ${s.media.height}`
-                      : s.media.kind === "video"
-                        ? "16 / 9"
-                        : undefined,
+                      : `${FALLBACK_ASPECT[s.media.kind] ?? 4 / 3}`,
                 }}
                 onClick={(e) => {
                   if (e.detail === 0) props.onOpen(s.index);
