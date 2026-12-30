@@ -72,7 +72,7 @@ async function seedReady(id: string): Promise<void> {
 }
 
 describe("reporting", () => {
-  it("counts distinct reporters once and hides at threshold via cron", async () => {
+  it("counts distinct reporters once and hides immediately on first report", async () => {
     const id = "REP1";
     await seedReady(id);
 
@@ -90,8 +90,6 @@ describe("reporting", () => {
       verify: alwaysPass,
     });
     expect(second).toEqual({ kind: "recorded", reportCount: 2 });
-
-    await server.scheduled({} as ScheduledController, workerEnv);
 
     const row = await workerEnv.DB.prepare(
       "SELECT status, hidden_at, report_count FROM posts WHERE id = ?",

@@ -1,6 +1,5 @@
 import { z } from "zod";
 
-export const REPORT_HIDE_THRESHOLD = 1;
 export const SUBMIT_LIMIT_PER_HOUR = 10;
 // When the client widget cannot produce a token (broken or blocked embed),
 // submissions still land but on a tighter anonymous lane.

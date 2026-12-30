@@ -1,5 +1,4 @@
 import { Hono } from "hono";
-import { REPORT_HIDE_THRESHOLD } from "../shared/api";
 import type { Env, IngestMessage } from "./env";
 import { markFailed } from "./infra/db";
 import { configRoute } from "./routes/config";
@@ -56,15 +55,6 @@ const server = {
         }
       }
     }
-  },
-
-  async scheduled(_controller: ScheduledController, env: Env) {
-    await env.DB.prepare(
-      `UPDATE posts SET status = 'hidden', hidden_at = ?
-       WHERE status = 'ready' AND report_count >= ?`,
-    )
-      .bind(Date.now(), REPORT_HIDE_THRESHOLD)
-      .run();
   },
 };
 

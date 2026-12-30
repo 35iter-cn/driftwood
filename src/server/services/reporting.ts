@@ -65,6 +65,13 @@ export async function acceptReport(
   await env.DB.prepare("UPDATE posts SET report_count = report_count + 1 WHERE id = ?")
     .bind(postId)
     .run();
+  // Immediate-hide rule: the first accepted report takes the post off the
+  // timeline at once; no threshold sweep waits for a cron tick anymore.
+  await env.DB.prepare(
+    "UPDATE posts SET status = 'hidden', hidden_at = ? WHERE id = ? AND status = 'ready'",
+  )
+    .bind(Date.now(), postId)
+    .run();
 
   return { kind: "recorded", reportCount: post.report_count + 1 };
 }
