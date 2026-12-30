@@ -67,7 +67,13 @@ export default function PostCard(props: {
           <>
             <For each={images()}>
               {(m) => (
-                <img src={m.url} loading="lazy" decoding="async" alt="" class="w-full rounded-2xl" />
+                <img
+                  src={m.url}
+                  loading="lazy"
+                  decoding="async"
+                  alt=""
+                  class="w-full rounded-2xl"
+                />
               )}
             </For>
             <For each={videos()}>
