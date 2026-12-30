@@ -206,7 +206,7 @@ export default function VideoPlayer(props: {
                 max={1}
                 step={0.05}
                 value={volume()}
-                class="pointer-events-none absolute right-0 bottom-full mb-2 hidden h-24 w-6 accent-white opacity-0 transition-opacity [writing-mode:vertical-lr] group-hover/vol:pointer-events-auto group-hover/vol:opacity-100 md:block"
+                class="pointer-events-none absolute top-1/2 right-[calc(100%+8px)] hidden w-0 -translate-y-1/2 accent-white opacity-0 transition-all duration-150 group-hover/vol:w-24 group-hover/vol:pointer-events-auto group-hover/vol:opacity-100 md:block"
                 onInput={(e) => {
                   const v = Number((e.target as HTMLInputElement).value);
                   setVolume(v);
