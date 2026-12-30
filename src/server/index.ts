@@ -26,7 +26,9 @@ const server = {
     const url = new URL(req.url);
     if (url.pathname.startsWith("/api/")) return app.fetch(req, env, ctx);
     const detail = /^\/p\/([^/]+)$/.exec(url.pathname);
-    if (detail && req.headers.get("accept")?.includes("text/html")) {
+    // No Accept gate: crawlers (WeChat sends */*) must get the injected meta
+    // too; the detail path already excludes assets and API routes.
+    if (detail) {
       const res = await env.ASSETS.fetch(req);
       const og = await buildOgTags(env, decodeURIComponent(detail[1]), url.origin);
       if (!og) return res;
