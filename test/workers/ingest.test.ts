@@ -447,6 +447,65 @@ describe("processIngestMessage HLS ladder", () => {
     vi.unstubAllGlobals();
   });
 
+  it("carries the remaining work so continuations skip the source resolve", async () => {
+    const fixture = ladderFixture();
+    vi.stubGlobal("fetch", fixture.fetchImpl);
+    const id = ulid();
+    await seedPost({
+      id,
+      canonical: `https://x.com/i/status/carry-${id}`,
+      status: "pending",
+      sourceUrl: "https://x.com/i/status/721384560000000303",
+    });
+    const sent: IngestMessage[] = [];
+    let resolveCalls = 0;
+    const resolve = async () => {
+      resolveCalls += 1;
+      return {
+        authorName: null,
+        authorHandle: null,
+        text: "carry post",
+        publishedAt: null,
+        media: [
+          {
+            kind: "video" as const,
+            url: fixture.topMp4Url,
+            width: 1280,
+            height: 720,
+            hls: { masterUrl: fixture.masterUrl, mp4Fallbacks: [{ url: fixture.topMp4Url }] },
+          },
+        ],
+      };
+    };
+    await processIngestMessage(
+      { body: { postId: id } satisfies IngestMessage },
+      capturingQueue(sent),
+      {
+        resolve,
+        externalBudget: 10,
+      },
+    );
+    expect(resolveCalls).toBe(1);
+    expect(await postStatus(id)).toBe("pending");
+    const continuation = sent[0];
+    expect(continuation.carry?.items.length).toBeGreaterThan(0);
+
+    await processIngestMessage({ body: continuation }, capturingQueue(sent), {
+      resolve: async () => {
+        throw new Error("resolve must not run on a continuation");
+      },
+    });
+    expect(await postStatus(id)).toBe("ready");
+    const row = await workerEnv.DB.prepare(
+      "SELECT m.kind, p.video_degraded FROM media m JOIN posts p ON p.id = m.post_id WHERE m.post_id = ?",
+    )
+      .bind(id)
+      .first<{ kind: string; video_degraded: number }>();
+    expect(row?.kind).toBe("hls");
+    expect(row?.video_degraded).toBe(0);
+    vi.unstubAllGlobals();
+  });
+
   it("falls back to a single file and marks videoDegraded after continuations exhaust", async () => {
     const fixture = ladderFixture();
     const mp4Bytes = new Uint8Array(512).fill(9);

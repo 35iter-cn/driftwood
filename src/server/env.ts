@@ -1,4 +1,6 @@
-export type IngestMessage = { postId: string; attempt?: number };
+import type { IngestCarry } from "../shared/api";
+
+export type IngestMessage = { postId: string; attempt?: number; carry?: IngestCarry };
 
 export type Env = {
   DB: D1Database;
