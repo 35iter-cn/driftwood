@@ -357,11 +357,19 @@ export async function advanceHlsLadder(
   const existing = await storedLadderSizes(env, postId);
   const pending = needed.filter((o) => !existing.has(o.key));
   const storedKeys = new Set<string>();
-  for (const object of pending) {
-    if (used >= externalBudget) break;
-    used += 1;
-    const stored = await putObject(env, object.key, object.url, object.contentType, fetchImpl);
-    if (stored) storedKeys.add(object.key);
+  // Workers allow six connections waiting for headers per invocation; window
+  // the downloads so one hop fills its subrequest budget far faster.
+  for (let i = 0; i < pending.length && used < externalBudget; ) {
+    const batch = pending.slice(i, i + Math.min(6, externalBudget - used));
+    i += batch.length;
+    used += batch.length;
+    const storedBatch = await Promise.all(
+      batch.map((object) => putObject(env, object.key, object.url, object.contentType, fetchImpl)),
+    );
+    for (let j = 0; j < batch.length; j++) {
+      const stored = storedBatch[j];
+      if (stored) storedKeys.add(batch[j].key);
+    }
   }
 
   const complete = needed.every((o) => existing.has(o.key) || storedKeys.has(o.key));
