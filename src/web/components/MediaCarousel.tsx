@@ -55,10 +55,10 @@ export default function MediaCarousel(props: {
   }
 
   return (
-    <div class="relative">
+    <div class="relative overflow-hidden rounded-2xl">
       <fieldset
         ref={(el) => (track = el)}
-        class="no-scrollbar relative flex h-[clamp(240px,calc((min(100vw,44rem)-2rem)*0.6),400px)] snap-x snap-mandatory gap-2 overflow-x-auto"
+        class="no-scrollbar relative flex w-full min-w-0 h-[clamp(240px,calc((min(100vw,44rem)-2rem)*0.6),400px)] snap-x snap-mandatory gap-2 overflow-x-auto"
         onScroll={onScroll}
         onKeyDown={onKey}
       >

@@ -85,7 +85,7 @@ footer {
     transform: translateX(0);
   }
   to {
-    transform: translateX(-100%);
+    transform: translateX(calc(-100vw - 100%));
   }
 }
 
@@ -94,13 +94,13 @@ footer {
     transform: translateX(0);
   }
   to {
-    transform: translateX(100%);
+    transform: translateX(calc(100vw + 100%));
   }
 }
 
 @keyframes lb-enter-right-kf {
   from {
-    transform: translateX(100%);
+    transform: translateX(calc(100vw + 100%));
   }
   to {
     transform: translateX(0);
@@ -109,7 +109,7 @@ footer {
 
 @keyframes lb-enter-left-kf {
   from {
-    transform: translateX(-100%);
+    transform: translateX(calc(-100vw - 100%));
   }
   to {
     transform: translateX(0);
@@ -121,19 +121,19 @@ footer {
 }
 
 .lb-exit-left {
-  animation: lb-slide-left 260ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: lb-slide-left 420ms cubic-bezier(0.4, 0, 0.25, 1) forwards;
 }
 
 .lb-exit-right {
-  animation: lb-slide-right 260ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: lb-slide-right 420ms cubic-bezier(0.4, 0, 0.25, 1) forwards;
 }
 
 .lb-enter-right {
-  animation: lb-enter-right-kf 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: lb-enter-right-kf 420ms cubic-bezier(0.4, 0, 0.25, 1);
 }
 
 .lb-enter-left {
-  animation: lb-enter-left-kf 260ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: lb-enter-left-kf 420ms cubic-bezier(0.4, 0, 0.25, 1);
 }
 
 @keyframes lb-fade {

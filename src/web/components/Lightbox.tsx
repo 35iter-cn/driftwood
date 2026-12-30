@@ -51,7 +51,7 @@ export default function Lightbox(props: {
     resetZoom();
     setDrag(0);
     setIndex(target);
-    setTimeout(() => setExit(null), 320);
+    setTimeout(() => setExit(null), 480);
   }
 
   function springBack(): void {
