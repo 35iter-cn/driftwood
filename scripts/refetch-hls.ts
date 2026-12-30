@@ -47,7 +47,10 @@ async function submit(post: TargetPost): Promise<void> {
   if (!res.ok) throw new Error(`submit-http-${res.status}`);
 }
 
-async function watch(pending: Map<string, TargetPost>): Promise<void> {
+async function watch(
+  pending: Map<string, TargetPost>,
+  outcomes: Map<string, string>,
+): Promise<void> {
   const ids = [...pending.keys()];
   const deadline = Date.now() + WATCH_TIMEOUT_MS;
   while (pending.size > 0 && Date.now() < deadline) {
@@ -68,12 +71,14 @@ async function watch(pending: Map<string, TargetPost>): Promise<void> {
         outcome = "refetched";
       }
       console.log(`${post.id}  ${outcome}  (${post.source_url})`);
+      outcomes.set(row.id, outcome);
       pending.delete(row.id);
     }
     if (pending.size > 0) await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS));
   }
   for (const post of pending.values()) {
     console.log(`${post.id}  watch-timeout  (${post.source_url})`);
+    outcomes.set(post.id, "watch-timeout");
   }
 }
 
@@ -93,19 +98,36 @@ async function main(): Promise<void> {
     return;
   }
 
-  const pending = new Map<string, TargetPost>();
-  for (const post of targets) {
-    try {
-      await submit(post);
-      pending.set(post.id, post);
-      console.log(`${post.id}  submitted  (${post.source_url})`);
-    } catch (err) {
-      console.log(
-        `${post.id}  submit-error: ${err instanceof Error ? err.message : String(err)}  (${post.source_url})`,
-      );
+  let queue = targets;
+  for (let round = 0; round < 2 && queue.length > 0; round++) {
+    const pending = new Map<string, TargetPost>();
+    const outcomes = new Map<string, string>();
+    for (const post of queue) {
+      try {
+        await submit(post);
+        pending.set(post.id, post);
+        console.log(`${post.id}  submitted  (${post.source_url})`);
+      } catch (err) {
+        console.log(
+          `${post.id}  submit-error: ${err instanceof Error ? err.message : String(err)}  (${post.source_url})`,
+        );
+      }
+      await new Promise((resolve) => setTimeout(resolve, 1_500));
+    }
+    await watch(pending, outcomes);
+    // resolver_unreachable means the source API throttled us mid-chain; give it
+    // a cooldown and one more pass.
+    queue = d1(
+      `SELECT p.id, p.source_url, p.status, p.hidden_at FROM posts p
+       WHERE p.platform = 'twitter'
+         AND p.fail_reason = 'resolver_unreachable'
+         AND NOT EXISTS (SELECT 1 FROM media m2 WHERE m2.post_id = p.id AND m2.kind = 'hls')`,
+    ) as TargetPost[];
+    if (queue.length > 0) {
+      console.log(`${queue.length} post(s) retrying after throttle cooldown`);
+      await new Promise((resolve) => setTimeout(resolve, 60_000));
     }
   }
-  await watch(pending);
 }
 
 main().catch((err) => {

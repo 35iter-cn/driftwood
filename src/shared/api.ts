@@ -19,6 +19,33 @@ export const MAX_HLS_CONTINUATIONS = 80;
 // Per-object fetch timeout: one stalled connection must not hold the queue
 // consumer's single concurrency slot until the wall-clock limit.
 export const OBJECT_FETCH_TIMEOUT_MS = 25_000;
+
+export interface CarryPlaylistPlan {
+  masterUrl: string;
+  keptPlaylistUrls: string[];
+  audioGroupUris: string[];
+  masterText: string;
+  playlistTexts: Array<[string, string]>;
+}
+
+export interface CarryItem {
+  kind: "displayable" | "poster";
+  url: string;
+  width?: number | null;
+  height?: number | null;
+  hlsMasterUrl?: string | null;
+}
+
+// Continuation messages carry the whole remaining work set so later hops never
+// re-resolve the source platform (fxtwitter throttles bursty resolvers).
+export interface IngestCarry {
+  items: CarryItem[];
+  authorName: string | null;
+  authorHandle: string | null;
+  text: string | null;
+  publishedAt: number | null;
+  plans?: CarryPlaylistPlan[];
+}
 export const TEXT_CAP_CHARS = 65_536;
 
 export const PlatformSchema = z.enum(["twitter", "youtube", "generic"]);

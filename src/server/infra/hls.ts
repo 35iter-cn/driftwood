@@ -1,4 +1,8 @@
-import { MAX_HLS_LADDER_BYTES, OBJECT_FETCH_TIMEOUT_MS } from "../../shared/api";
+import {
+  type CarryPlaylistPlan,
+  MAX_HLS_LADDER_BYTES,
+  OBJECT_FETCH_TIMEOUT_MS,
+} from "../../shared/api";
 import type { Env } from "../env";
 import { type FetchLike, serveStoredMedia } from "./media";
 
@@ -18,6 +22,7 @@ export type AdvanceOutcome = "done" | "continue" | "impossible";
 export interface AdvanceResult {
   outcome: AdvanceOutcome;
   result?: HlsLadderResult;
+  carryPlans?: CarryPlaylistPlan[];
 }
 
 interface Rendition {
@@ -276,10 +281,17 @@ export async function advanceHlsLadder(
   externalBudget: number,
   fetchImpl: FetchLike = (url) =>
     fetch(url, { signal: AbortSignal.timeout(OBJECT_FETCH_TIMEOUT_MS) }),
+  carriedPlans?: CarryPlaylistPlan[],
 ): Promise<AdvanceResult> {
   let used = 0;
-  const masterText = await fetchTextWithRetry(ref.masterUrl, fetchImpl);
-  used += 1;
+  const cached = carriedPlans?.find((plan) => plan.masterUrl === ref.masterUrl);
+  let masterText: string | null;
+  if (cached) {
+    masterText = cached.masterText;
+  } else {
+    masterText = await fetchTextWithRetry(ref.masterUrl, fetchImpl);
+    used += 1;
+  }
   if (masterText === null) return { outcome: "continue" };
   const { renditions, audioGroups } = parseMasterPlaylist(masterText, ref.masterUrl);
   if (renditions.length === 0) return { outcome: "done" };
@@ -288,12 +300,26 @@ export async function advanceHlsLadder(
     ...new Set([...renditions.map((r) => r.playlistUrl), ...audioGroups.values()]),
   ];
   const playlistTexts = new Map<string, string>();
-  for (const url of playlistUrls) {
-    const text = await fetchTextWithRetry(url, fetchImpl);
-    used += 1;
-    if (text === null) return { outcome: "continue" };
-    playlistTexts.set(url, text);
+  if (cached) {
+    for (const [url, text] of cached.playlistTexts) playlistTexts.set(url, text);
+    for (const url of playlistUrls) {
+      if (!playlistTexts.has(url)) return { outcome: "continue" };
+    }
+  } else {
+    for (const url of playlistUrls) {
+      const text = await fetchTextWithRetry(url, fetchImpl);
+      used += 1;
+      if (text === null) return { outcome: "continue" };
+      playlistTexts.set(url, text);
+    }
   }
+  const carriedPlanFor = (candidates: Rendition[], usedAudio: Set<string>): CarryPlaylistPlan => ({
+    masterUrl: ref.masterUrl,
+    keptPlaylistUrls: candidates.map((r) => r.playlistUrl),
+    audioGroupUris: [...usedAudio].map((g) => audioGroups.get(g) as string),
+    masterText,
+    playlistTexts: [...playlistTexts.entries()],
+  });
 
   const parsed = new Map<string, ParsedPlaylist>();
   for (const url of playlistUrls) {
@@ -373,7 +399,9 @@ export async function advanceHlsLadder(
   }
 
   const complete = needed.every((o) => existing.has(o.key) || storedKeys.has(o.key));
-  if (!complete) return { outcome: "continue" };
+  if (!complete) {
+    return { outcome: "continue", carryPlans: [carriedPlanFor(kept, usedAudioGroups)] };
+  }
 
   for (const rendition of kept) {
     await env.MEDIA.put(
