@@ -128,15 +128,18 @@ export function rewritePlaylist(text: string, playlistUrl: string, postId: strin
 }
 
 async function fetchTextWithRetry(url: string, fetchImpl: FetchLike): Promise<string | null> {
+  let lastError = "";
   for (let attempt = 0; attempt < 2; attempt++) {
     if (attempt > 0) await new Promise((resolve) => setTimeout(resolve, 300));
     try {
       const res = await fetchImpl(url);
       if (res.ok) return await res.text();
-    } catch {
-      /* retry or give up below */
+      lastError = `http-${res.status}`;
+    } catch (err) {
+      lastError = String(err);
     }
   }
+  console.log("hls-fetch-fail", url, lastError);
   return null;
 }
 
@@ -152,11 +155,15 @@ async function putObject(
   contentType: string,
   fetchImpl: FetchLike,
 ): Promise<StoredObject | null> {
+  let lastError = "";
   for (let attempt = 0; attempt < 2; attempt++) {
     if (attempt > 0) await new Promise((resolve) => setTimeout(resolve, 300));
     try {
       const res = await fetchImpl(url);
-      if (!res.ok || !res.body) continue;
+      if (!res.ok || !res.body) {
+        lastError = `http-${res.status}`;
+        continue;
+      }
       const reader = res.body.getReader();
       const chunks: Uint8Array[] = [];
       let size = 0;
@@ -169,10 +176,11 @@ async function putObject(
       const parts: BlobPart[] = chunks as unknown as BlobPart[];
       await env.MEDIA.put(key, new Blob(parts), { httpMetadata: { contentType } });
       return { key, bytes: size };
-    } catch {
-      /* retry or give up below */
+    } catch (err) {
+      lastError = String(err);
     }
   }
+  console.log("hls-put-fail", url, lastError);
   return null;
 }
 
@@ -235,7 +243,10 @@ export async function storeHlsLadder(
   const masterText = await fetchTextWithRetry(ref.masterUrl, fetchImpl);
   if (masterText === null) return null;
   const { renditions, audioGroups } = parseMasterPlaylist(masterText, ref.masterUrl);
-  if (renditions.length === 0) return null;
+  if (renditions.length === 0) {
+    console.log("hls-ladder-abort", postId, "no-renditions");
+    return null;
+  }
 
   const playlistUrls = [
     ...new Set([...renditions.map((r) => r.playlistUrl), ...audioGroups.values()]),
@@ -244,7 +255,10 @@ export async function storeHlsLadder(
   const fetched = await Promise.all(playlistUrls.map((u) => fetchTextWithRetry(u, fetchImpl)));
   for (let i = 0; i < playlistUrls.length; i++) {
     const text = fetched[i];
-    if (text === null) return null;
+    if (text === null) {
+      console.log("hls-ladder-abort", postId, "subplaylist", playlistUrls[i]);
+      return null;
+    }
     playlistTexts.set(playlistUrls[i], text);
   }
 
@@ -278,7 +292,10 @@ export async function storeHlsLadder(
   const byBandwidthDesc = [...renditions].sort((a, b) => b.bandwidth - a.bandwidth);
   let kept = byBandwidthDesc;
   while (kept.length > 1 && estimate(kept) > MAX_HLS_LADDER_BYTES) kept = kept.slice(0, -1);
-  if (estimate(kept) > MAX_HLS_LADDER_BYTES) return null;
+  if (estimate(kept) > MAX_HLS_LADDER_BYTES) {
+    console.log("hls-ladder-abort", postId, "over-budget", Math.round(estimate(kept) / 1e6));
+    return null;
+  }
 
   const budget = { bytes: 0, exceeded: false };
   let objectCount = 0;
@@ -368,7 +385,16 @@ export async function storeHlsLadder(
     ...kept.map((r) => storeRendition(r)),
     ...[...usedAudioGroups].map((g) => storeAudioGroup(g)),
   ]);
-  if (results.includes(false) || budget.exceeded) return null;
+  if (results.includes(false) || budget.exceeded) {
+    console.log(
+      "hls-ladder-abort",
+      postId,
+      "download",
+      budget.exceeded ? "budget-exceeded" : "object-failure",
+    );
+    return null;
+  }
+  console.log("hls-ladder-stored", postId, objectCount + 1, budget.bytes);
 
   const prunedMaster = pruneMasterPlaylist(
     masterText,
