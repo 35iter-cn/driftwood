@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 
 const PROD = "https://driftwood.35iter.cn";
 const POLL_INTERVAL_MS = 5_000;
-const POLL_TIMEOUT_MS = 5 * 60_000;
+const POLL_TIMEOUT_MS = 12 * 60_000;
 
 interface TargetPost {
   id: string;
@@ -12,13 +12,22 @@ interface TargetPost {
 }
 
 function d1(command: string): unknown[] {
-  const out = execFileSync(
-    "pnpm",
-    ["wrangler", "d1", "execute", "driftwood-db", "--remote", "--json", "--command", command],
-    { encoding: "utf8", maxBuffer: 16 * 1024 * 1024 },
-  );
-  const parsed = JSON.parse(out) as Array<{ results?: unknown[] }>;
-  return parsed[0]?.results ?? [];
+  let lastError = "";
+  for (let attempt = 0; attempt < 3; attempt++) {
+    if (attempt > 0) execFileSync("sleep", [String(attempt)]);
+    try {
+      const out = execFileSync(
+        "pnpm",
+        ["wrangler", "d1", "execute", "driftwood-db", "--remote", "--json", "--command", command],
+        { encoding: "utf8", maxBuffer: 16 * 1024 * 1024 },
+      );
+      const parsed = JSON.parse(out) as Array<{ results?: unknown[] }>;
+      return parsed[0]?.results ?? [];
+    } catch (err) {
+      lastError = err instanceof Error ? err.message : String(err);
+    }
+  }
+  throw new Error(`d1 failed after retries: ${lastError}`);
 }
 
 async function refetch(post: TargetPost, dryRun: boolean): Promise<string> {
@@ -63,7 +72,12 @@ async function main(): Promise<void> {
 
   console.log(`${targets.length} post(s) to refetch${dryRun ? " (dry run)" : ""}`);
   for (const post of targets) {
-    const outcome = await refetch(post, dryRun);
+    let outcome: string;
+    try {
+      outcome = await refetch(post, dryRun);
+    } catch (err) {
+      outcome = `error: ${err instanceof Error ? err.message : String(err)}`;
+    }
     console.log(`${post.id}  ${outcome}  (${post.source_url})`);
   }
 }

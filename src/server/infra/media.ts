@@ -1,4 +1,4 @@
-import { MAX_IMAGE_BYTES, MAX_VIDEO_BYTES } from "../../shared/api";
+import { MAX_IMAGE_BYTES, MAX_VIDEO_BYTES, OBJECT_FETCH_TIMEOUT_MS } from "../../shared/api";
 import type { Env } from "../env";
 import type { ResolvedMedia } from "../platforms/index";
 
@@ -26,7 +26,8 @@ export async function storeMedia(
   postId: string,
   ref: ResolvedMedia,
   position: number,
-  fetchImpl: FetchLike = (url) => fetch(url),
+  fetchImpl: FetchLike = (url) =>
+    fetch(url, { signal: AbortSignal.timeout(OBJECT_FETCH_TIMEOUT_MS) }),
 ): Promise<StoredMedia | null> {
   const maxBytes = ref.kind === "image" ? MAX_IMAGE_BYTES : MAX_VIDEO_BYTES;
   // One retry: a transient resolver hiccup must not silently drop media.
