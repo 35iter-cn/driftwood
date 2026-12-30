@@ -393,7 +393,8 @@ async function main(): Promise<void> {
      WHERE p.platform = 'twitter'
        AND NOT EXISTS (SELECT 1 FROM media m2 WHERE m2.post_id = p.id AND m2.kind = 'hls')
        AND (EXISTS (SELECT 1 FROM media m WHERE m.post_id = p.id AND m.kind = 'video')
-         OR p.video_degraded = 1)`,
+         OR p.video_degraded = 1
+         OR p.status IN ('pending','failed'))`,
   )) as unknown as TargetPost[];
   console.log(`${targets.length} post(s) to refetch directly`);
   for (const post of targets) {
