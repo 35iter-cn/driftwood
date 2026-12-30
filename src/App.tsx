@@ -4,6 +4,7 @@ import { Loading, onSettled } from "solid-js";
 import { Router } from "./router";
 import SiteFooter from "./web/components/SiteFooter";
 import Skeleton from "./web/components/Skeleton";
+import { t } from "./web/lib/i18n";
 import { initTheme } from "./web/lib/theme";
 import "./app.css";
 
@@ -26,21 +27,14 @@ export default function App() {
                   Driftwood
                 </a>
                 <nav class="flex gap-4">
-                  <a
-                    href="/"
-                    class={location.pathname === "/" ? "font-semibold text-accent" : undefined}
-                  >
-                    Timeline
+                  <a href="/" class={location.pathname === "/" ? "text-accent" : undefined}>
+                    {t("nav.timeline")}
                   </a>
                   <a
                     href="/about"
-                    class={
-                      location.pathname.startsWith("/about")
-                        ? "font-semibold text-accent"
-                        : undefined
-                    }
+                    class={location.pathname.startsWith("/about") ? "text-accent" : undefined}
                   >
-                    About
+                    {t("nav.about")}
                   </a>
                 </nav>
               </div>
