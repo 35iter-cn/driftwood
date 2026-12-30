@@ -6,6 +6,8 @@ export interface ResolvedMedia {
   url: string;
   width?: number;
   height?: number;
+  /** X-sourced videos carry the pre-built HLS ladder next to the single file. */
+  hls?: { masterUrl: string; mp4Fallbacks: Array<{ url: string }> };
 }
 
 export interface ResolvedPost {
