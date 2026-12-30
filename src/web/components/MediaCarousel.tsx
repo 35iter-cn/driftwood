@@ -55,10 +55,10 @@ export default function MediaCarousel(props: {
   }
 
   return (
-    <div class="relative overflow-hidden rounded-2xl">
+    <div class="relative">
       <fieldset
         ref={(el) => (track = el)}
-        class="no-scrollbar relative flex w-full min-w-0 h-[clamp(240px,calc((min(100vw,44rem)-2rem)*0.6),400px)] snap-x snap-mandatory gap-2 overflow-x-auto"
+        class="no-scrollbar relative left-1/2 ml-[-50vw] flex w-screen min-w-0 lg:left-0 lg:ml-0 lg:w-full h-[clamp(240px,calc((min(100vw,44rem)-2rem)*0.6),400px)] snap-x snap-mandatory gap-2 overflow-x-auto"
         onScroll={onScroll}
         onKeyDown={onKey}
       >
@@ -68,7 +68,7 @@ export default function MediaCarousel(props: {
               <button
                 type="button"
                 aria-label={`${i() + 1} / ${props.images.length}`}
-                class="block h-full shrink-0 cursor-pointer border-0 bg-transparent p-0 snap-start"
+                class="block h-full shrink-0 cursor-pointer overflow-hidden rounded-lg border-0 bg-transparent p-0 snap-start"
                 style={{
                   "aspect-ratio": m.width && m.height ? `${m.width} / ${m.height}` : undefined,
                 }}

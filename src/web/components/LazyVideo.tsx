@@ -79,7 +79,7 @@ export default function LazyVideo(props: {
         preload="metadata"
         poster={props.poster}
         src={props.url}
-        class="w-full rounded-2xl bg-neutral object-contain"
+        class="w-full rounded-lg bg-neutral object-contain"
         style={{ "aspect-ratio": ratioStyle }}
       />
     );

@@ -67,13 +67,7 @@ export default function PostCard(props: {
           <>
             <For each={images()}>
               {(m) => (
-                <img
-                  src={m.url}
-                  loading="lazy"
-                  decoding="async"
-                  alt=""
-                  class="w-full rounded-2xl"
-                />
+                <img src={m.url} loading="lazy" decoding="async" alt="" class="w-full rounded-lg" />
               )}
             </For>
             <For each={videos()}>
@@ -115,7 +109,7 @@ export default function PostCard(props: {
                     decoding="async"
                     alt=""
                     draggable={false}
-                    class="block h-auto max-h-[min(62vh,480px)] w-auto max-w-full rounded-2xl select-none"
+                    class="block h-auto max-h-[min(62vh,480px)] w-auto max-w-full rounded-lg select-none"
                   />
                 </button>
               )}
@@ -125,7 +119,7 @@ export default function PostCard(props: {
             </Show>
             <For each={videos()}>
               {(v, i) => (
-                <figure class="relative m-0 overflow-hidden rounded-2xl">
+                <figure class="relative m-0 overflow-hidden rounded-lg">
                   <HapticWrap>
                     <LazyVideo
                       url={v.url}
