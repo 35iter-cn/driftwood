@@ -1,6 +1,7 @@
 import { createSignal, For, Show } from "solid-js";
 import type { MediaView } from "../../shared/api";
 import { t } from "../lib/i18n";
+import CarouselArrow from "./CarouselArrow";
 import HapticWrap from "./HapticWrap";
 
 export default function MediaCarousel(props: {
@@ -12,22 +13,31 @@ export default function MediaCarousel(props: {
   let downX = 0;
   let downY = 0;
 
-  function stride(): number {
-    const buttons = track ? [...track.querySelectorAll("button")] : [];
-    if (buttons.length > 1) return buttons[1].offsetLeft - buttons[0].offsetLeft;
-    return track?.clientWidth ?? 1;
+  function buttons(): HTMLButtonElement[] {
+    return track ? [...track.querySelectorAll("button")] : [];
   }
 
   function stepTo(next: number): void {
     if (!track) return;
-    const clamped = Math.max(0, Math.min(props.images.length - 1, next));
-    track.scrollTo({ left: clamped * stride(), behavior: "smooth" });
+    const list = buttons();
+    const clamped = Math.max(0, Math.min(list.length - 1, next));
+    if (!list[clamped]) return;
+    track.scrollTo({ left: list[clamped].offsetLeft, behavior: "smooth" });
   }
 
   function onScroll(): void {
     if (!track) return;
-    const next = Math.round(track.scrollLeft / stride());
-    if (next !== index()) setIndex(next);
+    const left = track.scrollLeft;
+    let best = 0;
+    let bestDist = Infinity;
+    buttons().forEach((b, i) => {
+      const d = Math.abs(b.offsetLeft - left);
+      if (d < bestDist) {
+        bestDist = d;
+        best = i;
+      }
+    });
+    if (best !== index()) setIndex(best);
   }
 
   function onKey(event: KeyboardEvent): void {
@@ -36,11 +46,19 @@ export default function MediaCarousel(props: {
     else if (event.key === "Enter" || event.key === " ") props.onOpen(index());
   }
 
+  function fixAspect(event: Event): void {
+    const img = event.currentTarget as HTMLImageElement;
+    if (!img.naturalWidth || !img.naturalHeight) return;
+    const button = img.parentElement;
+    if (button instanceof HTMLElement)
+      button.style.aspectRatio = `${img.naturalWidth} / ${img.naturalHeight}`;
+  }
+
   return (
-    <div class="group relative">
+    <div class="relative">
       <fieldset
         ref={(el) => (track = el)}
-        class="no-scrollbar relative left-1/2 ml-[-50vw] flex w-screen min-w-0 gap-2 overflow-x-auto px-[calc(50vw-50vw)] lg:px-[19vw] xl:px-[26vw]"
+        class="no-scrollbar relative flex h-[clamp(240px,calc((min(100vw,44rem)-2rem)*0.6),400px)] snap-x snap-mandatory gap-2 overflow-x-auto"
         onScroll={onScroll}
         onKeyDown={onKey}
       >
@@ -50,7 +68,10 @@ export default function MediaCarousel(props: {
               <button
                 type="button"
                 aria-label={`${i() + 1} / ${props.images.length}`}
-                class="block aspect-[3/4] w-screen shrink-0 cursor-pointer border-0 bg-transparent p-0 lg:aspect-[4/3] lg:w-[62vw] xl:w-[48vw]"
+                class="block h-full shrink-0 cursor-pointer border-0 bg-transparent p-0 snap-start"
+                style={{
+                  "aspect-ratio": m.width && m.height ? `${m.width} / ${m.height}` : undefined,
+                }}
                 onClick={(e) => {
                   if (e.detail === 0) props.onOpen(i());
                 }}
@@ -71,6 +92,7 @@ export default function MediaCarousel(props: {
                   alt=""
                   draggable={false}
                   class="pointer-events-none block h-full w-full select-none object-cover"
+                  onLoad={fixAspect}
                 />
               </button>
             </HapticWrap>
@@ -79,22 +101,18 @@ export default function MediaCarousel(props: {
       </fieldset>
 
       <Show when={props.images.length > 1}>
-        <button
-          type="button"
-          aria-label={t("carousel.previous")}
-          class="absolute top-1/2 left-2 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-white opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 md:flex"
-          onClick={() => stepTo(index() - 1)}
-        >
-          ‹
-        </button>
-        <button
-          type="button"
-          aria-label={t("carousel.next")}
-          class="absolute top-1/2 right-2 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/45 text-white opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100 md:flex"
-          onClick={() => stepTo(index() + 1)}
-        >
-          ›
-        </button>
+        <CarouselArrow
+          dir={-1}
+          disabled={index() === 0}
+          label={t("carousel.previous")}
+          onActivate={() => stepTo(index() - 1)}
+        />
+        <CarouselArrow
+          dir={1}
+          disabled={index() === props.images.length - 1}
+          label={t("carousel.next")}
+          onActivate={() => stepTo(index() + 1)}
+        />
       </Show>
     </div>
   );

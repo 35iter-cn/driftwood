@@ -14,6 +14,8 @@ export default function PostCard(props: {
 }) {
   const [locale] = useLocale();
   const [lightboxAt, setLightboxAt] = createSignal<number | null>(null);
+  let singleDownX = 0;
+  let singleDownY = 0;
   const images = () => props.post.media.filter((m) => m.kind === "image");
   const videos = () => props.post.media.filter((m) => m.kind === "video");
   const posters = () => props.post.media.filter((m) => m.kind === "poster");
@@ -82,7 +84,37 @@ export default function PostCard(props: {
           </>
         ) : (
           <>
-            <Show when={images().length > 0}>
+            <Show when={images().length === 1 ? images()[0] : undefined}>
+              {(m) => (
+                <button
+                  type="button"
+                  aria-label={t("card.preview")}
+                  class="block max-w-full cursor-pointer border-0 bg-transparent p-0 text-left"
+                  onClick={(e) => {
+                    if (e.detail === 0) setLightboxAt(0);
+                  }}
+                  onPointerDown={(e) => {
+                    singleDownX = e.clientX;
+                    singleDownY = e.clientY;
+                  }}
+                  onPointerUp={(e) => {
+                    const dx = Math.abs(e.clientX - singleDownX);
+                    const dy = Math.abs(e.clientY - singleDownY);
+                    if (dx <= 8 && dy <= 8) setLightboxAt(0);
+                  }}
+                >
+                  <img
+                    src={m().url}
+                    loading="lazy"
+                    decoding="async"
+                    alt=""
+                    draggable={false}
+                    class="block h-auto max-h-[min(62vh,480px)] w-auto max-w-full rounded-xl select-none"
+                  />
+                </button>
+              )}
+            </Show>
+            <Show when={images().length > 1}>
               <MediaCarousel images={images()} onOpen={(i) => setLightboxAt(i)} />
             </Show>
             <For each={videos()}>

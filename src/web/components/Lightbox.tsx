@@ -2,6 +2,7 @@ import { createEffect, createSignal, onCleanup, onSettled, Show } from "solid-js
 import type { MediaView } from "../../shared/api";
 import { hapticTick } from "../lib/haptics";
 import { t } from "../lib/i18n";
+import CarouselArrow from "./CarouselArrow";
 
 const SCALE_MIN = 1;
 const SCALE_MAX = 4;
@@ -20,6 +21,7 @@ export default function Lightbox(props: {
   const [exit, setExit] = createSignal<{ idx: number; dir: number } | null>(null);
   const [enterFrom, setEnterFrom] = createSignal<number>(0);
   let stage: HTMLDivElement | undefined;
+  let wrap: HTMLDivElement | undefined;
   let shown: HTMLImageElement | undefined;
   let opener: HTMLElement | null = null;
   const pointers = new Map<number, { x: number; y: number }>();
@@ -166,7 +168,7 @@ export default function Lightbox(props: {
     const dx = event.clientX - start.x;
     const dy = event.clientY - start.y;
     if (Math.abs(dx) <= 8 && Math.abs(dy) <= 8) {
-      if (event.target === stage) props.onClose();
+      if (scale() === 1 && (event.target === stage || event.target === wrap)) props.onClose();
       setDrag(0);
       return;
     }
@@ -207,6 +209,7 @@ export default function Lightbox(props: {
           )}
         </Show>
         <div
+          ref={(el) => (wrap = el)}
           class="flex h-full w-full items-center justify-center"
           style={{ transform: `translateX(${drag()}px)` }}
         >
@@ -224,26 +227,37 @@ export default function Lightbox(props: {
         </div>
       </div>
 
-      <span class="pointer-events-none absolute top-[max(0.75rem,env(safe-area-inset-top))] left-4 text-sm text-white/80">
-        {index() + 1} / {props.images.length}
-      </span>
+      <button
+        type="button"
+        aria-label={t("lightbox.close")}
+        class="absolute top-[max(0.75rem,env(safe-area-inset-top))] left-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20 focus-visible:outline-2"
+        onClick={() => props.onClose()}
+      >
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          class="h-5 w-5"
+        >
+          <path d="M6 6l12 12M18 6L6 18" />
+        </svg>
+      </button>
       <Show when={props.images.length > 1}>
-        <button
-          type="button"
-          aria-label={t("carousel.previous")}
-          class="absolute top-1/2 left-2 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/10 text-white/80 md:flex"
-          onClick={() => switchTo(index() - 1)}
-        >
-          ‹
-        </button>
-        <button
-          type="button"
-          aria-label={t("carousel.next")}
-          class="absolute top-1/2 right-2 hidden h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-white/10 text-white/80 md:flex"
-          onClick={() => switchTo(index() + 1)}
-        >
-          ›
-        </button>
+        <CarouselArrow
+          dir={-1}
+          disabled={index() === 0}
+          label={t("carousel.previous")}
+          onActivate={() => switchTo(index() - 1)}
+        />
+        <CarouselArrow
+          dir={1}
+          disabled={index() === props.images.length - 1}
+          label={t("carousel.next")}
+          onActivate={() => switchTo(index() + 1)}
+        />
       </Show>
     </div>
   );

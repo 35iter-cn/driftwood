@@ -17,6 +17,7 @@ export const en = {
   "feed.loadMore": "Load more",
   "card.original": "View original",
   "card.report": "report",
+  "card.preview": "Open image preview",
   "card.archivedVideo": "archived copy",
   "card.videoNotArchived": "video not archived — cover only",
   "hidden.banner":

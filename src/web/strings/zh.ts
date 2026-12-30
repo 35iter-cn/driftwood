@@ -18,6 +18,7 @@ export const zh: Record<StringKey, string> = {
   "feed.loadMore": "加载更多",
   "card.original": "查看原文",
   "card.report": "投诉",
+  "card.preview": "打开图片预览",
   "card.archivedVideo": "转存副本",
   "card.videoNotArchived": "视频未转存——仅封面",
   "hidden.banner": "已从公开时间线隐藏——该条目收到投诉，人工恢复后才会重新出现。",
