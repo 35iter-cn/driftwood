@@ -120,7 +120,7 @@ async function main(): Promise<void> {
     queue = d1(
       `SELECT p.id, p.source_url, p.status, p.hidden_at FROM posts p
        WHERE p.platform = 'twitter'
-         AND p.fail_reason = 'resolver_unreachable'
+         AND (p.fail_reason = 'resolver_unreachable' OR p.status = 'pending')
          AND NOT EXISTS (SELECT 1 FROM media m2 WHERE m2.post_id = p.id AND m2.kind = 'hls')`,
     ) as TargetPost[];
     if (queue.length > 0) {

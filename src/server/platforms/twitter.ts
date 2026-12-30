@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { MAX_MEDIA_PER_POST, TEXT_CAP_CHARS } from "../../shared/api";
+import { httpFetch } from "../infra/http";
 import { AdapterError, type PlatformAdapter, type ResolvedMedia, type ResolvedPost } from "./index";
 import { USER_AGENT } from "./user-agent";
 
@@ -48,7 +49,7 @@ export const twitterAdapter: PlatformAdapter = {
   canonical: (url) => `https://x.com/i/status/${statusId(url)}`,
 
   async resolve(url, _deps): Promise<ResolvedPost> {
-    const res = await fetch(`https://api.fxtwitter.com/status/${statusId(url)}`, {
+    const res = await httpFetch(`https://api.fxtwitter.com/status/${statusId(url)}`, {
       headers: { "user-agent": USER_AGENT },
     });
     if (res.status === 404) throw new AdapterError("not_found");

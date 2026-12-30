@@ -1,4 +1,5 @@
 import { MAX_MEDIA_PER_POST, TEXT_CAP_CHARS } from "../../shared/api";
+import { httpFetch } from "../infra/http";
 import { AdapterError, type PlatformAdapter, type ResolvedPost } from "./index";
 import { USER_AGENT } from "./user-agent";
 
@@ -38,7 +39,7 @@ export const genericAdapter: PlatformAdapter = {
   },
 
   async resolve(url, _deps): Promise<ResolvedPost> {
-    const res = await fetch(url.toString(), {
+    const res = await httpFetch(url.toString(), {
       headers: { accept: "text/html,application/xhtml+xml", "user-agent": USER_AGENT },
     });
     if (res.status === 404) throw new AdapterError("not_found");

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { MAX_VIDEO_BYTES } from "../../shared/api";
 import type { Env } from "../env";
+import { httpFetch } from "../infra/http";
 import { AdapterError, type PlatformAdapter, type ResolvedPost } from "./index";
 import { USER_AGENT } from "./user-agent";
 
@@ -40,7 +41,7 @@ async function callResolver(env: Env, resolveUrl: string, id: string): Promise<R
   if (env.RESOLVER_URL) {
     const target = `${env.RESOLVER_URL.replace(/\/$/, "")}/resolve${authSuffix(env, "?")}`;
     try {
-      const res = await fetch(target, {
+      const res = await httpFetch(target, {
         method: "POST",
         headers: { "content-type": "application/json", "user-agent": USER_AGENT },
         body,
@@ -128,7 +129,7 @@ async function fetchCover(id: string): Promise<string | null> {
   for (const name of ["maxresdefault", "hqdefault"]) {
     const cover = `https://i.ytimg.com/vi/${id}/${name}.jpg`;
     try {
-      const res = await fetch(cover, { method: "HEAD", headers: { "user-agent": USER_AGENT } });
+      const res = await httpFetch(cover, { method: "HEAD", headers: { "user-agent": USER_AGENT } });
       if (res.ok && name === "maxresdefault") return cover;
       if (res.ok) return cover;
     } catch {}
