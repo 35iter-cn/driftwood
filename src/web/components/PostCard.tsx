@@ -1,30 +1,11 @@
-import { Bird, Copy, ExternalLink, Flag, Globe, Link2, Video } from "@lucide/solid";
+import { Copy, ExternalLink, Flag, Link2 } from "@lucide/solid";
 import { createSignal, Show } from "solid-js";
 import type { PostView } from "../../shared/api";
 import { t, useLocale } from "../lib/i18n";
 import Lightbox from "./Lightbox";
 import MediaCarousel from "./MediaCarousel";
 import MenuButton from "./MenuButton";
-
-const PLATFORM_MARK = {
-  twitter: Bird,
-  youtube: Video,
-  generic: Globe,
-} as const;
-
-function PlatformMark(props: { platform: string }) {
-  const Icon = PLATFORM_MARK[props.platform as keyof typeof PLATFORM_MARK] ?? Globe;
-  return (
-    <span
-      role="img"
-      title={props.platform}
-      aria-label={props.platform}
-      class="inline-flex text-muted"
-    >
-      <Icon size={17} />
-    </span>
-  );
-}
+import PlatformMark from "./PlatformMark";
 
 export default function PostCard(props: { post: PostView; onReport?: (id: string) => void }) {
   const [locale] = useLocale();

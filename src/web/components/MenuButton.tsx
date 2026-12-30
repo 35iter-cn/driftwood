@@ -67,7 +67,7 @@ export default function MenuButton(props: { items: MenuItem[] }) {
         <MoreHorizontal size={16} />
       </button>
       <Show when={open()}>
-        <ul class="absolute top-full right-0 z-20 mt-1 w-56 max-w-[calc(100vw-1rem)] rounded-box bg-base-100 p-1 shadow-md">
+        <ul class="absolute top-full right-0 z-20 mt-1 w-56 max-w-[calc(100vw-1rem)] rounded-box border border-base-200 bg-base-100 p-1 shadow-md">
           <For each={props.items}>
             {(item) => (
               <li>
