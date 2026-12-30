@@ -1,4 +1,4 @@
-export type IngestMessage = { postId: string };
+export type IngestMessage = { postId: string; attempt?: number };
 
 export type Env = {
   DB: D1Database;

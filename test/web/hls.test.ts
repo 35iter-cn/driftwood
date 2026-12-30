@@ -1,11 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 import type { Env } from "../../src/server/env";
 import {
+  advanceHlsLadder,
   hlsContentType,
   parseMasterPlaylist,
   parseMediaPlaylist,
   rewritePlaylist,
-  storeHlsLadder,
 } from "../../src/server/infra/hls";
 import { twitterAdapter } from "../../src/server/platforms/twitter";
 import { MAX_HLS_LADDER_BYTES } from "../../src/shared/api";
@@ -73,11 +73,22 @@ function buildFixtures(options: FixtureOptions = {}) {
     }
   }
 
-  const puts = new Map<string, { body: string; contentType?: string }>();
+  const puts = new Map<string, { body: string; size: number; contentType?: string }>();
   const env = {
     MEDIA: {
       put: async (key: string, value: Blob, opts?: { httpMetadata?: { contentType?: string } }) => {
-        puts.set(key, { body: await value.text(), contentType: opts?.httpMetadata?.contentType });
+        puts.set(key, {
+          body: await value.text(),
+          size: value.size,
+          contentType: opts?.httpMetadata?.contentType,
+        });
+      },
+      list: async (query: { prefix?: string }) => {
+        const prefix = query.prefix ?? "";
+        const objects = [...puts.entries()]
+          .filter(([key]) => key.startsWith(prefix))
+          .map(([key, entry]) => ({ key, size: entry.size }));
+        return { objects, truncated: false };
       },
     },
   } as unknown as Env;
@@ -146,13 +157,20 @@ describe("rewritePlaylist", () => {
   });
 });
 
-describe("storeHlsLadder", () => {
+describe("advanceHlsLadder", () => {
   it("stores every rendition, audio track and the rewritten master under the post", async () => {
     const { env, puts, fetchImpl } = buildFixtures();
-    const result = await storeHlsLadder(env, "POST1", { masterUrl: MASTER_URL }, fetchImpl);
-    expect(result).not.toBeNull();
-    expect(result?.r2Key).toBe("posts/POST1/hls/master.m3u8");
-    expect(result?.contentType).toBe("application/vnd.apple.mpegurl");
+    const advanced = await advanceHlsLadder(
+      env,
+      "POST1",
+      { masterUrl: MASTER_URL },
+      1000,
+      fetchImpl,
+    );
+    expect(advanced.outcome).toBe("done");
+    expect(advanced.result?.r2Key).toBe("posts/POST1/hls/master.m3u8");
+    expect(advanced.result?.contentType).toBe("application/vnd.apple.mpegurl");
+    expect((advanced.result?.byteSize ?? 0) > 0).toBe(true);
 
     const master = puts.get("posts/POST1/hls/master.m3u8");
     expect(master?.body).toContain("/api/hls/POST1/amplify_video/V1/pl/avc1/270/main.m3u8");
@@ -171,6 +189,23 @@ describe("storeHlsLadder", () => {
     expect(sub?.contentType).toBe("application/vnd.apple.mpegurl");
   });
 
+  it("stops at the external budget and reports continuation needed", async () => {
+    const { env, puts, fetchImpl } = buildFixtures();
+    const advanced = await advanceHlsLadder(env, "POST5", { masterUrl: MASTER_URL }, 12, fetchImpl);
+    expect(advanced.outcome).toBe("continue");
+    expect(puts.has("posts/POST5/hls/master.m3u8")).toBe(false);
+    expect([...puts.keys()].some((k) => k.includes(".m4s"))).toBe(true);
+  });
+
+  it("resumes from R2 state and completes on a later call", async () => {
+    const { env, puts, fetchImpl } = buildFixtures();
+    const first = await advanceHlsLadder(env, "POST6", { masterUrl: MASTER_URL }, 8, fetchImpl);
+    expect(first.outcome).toBe("continue");
+    const second = await advanceHlsLadder(env, "POST6", { masterUrl: MASTER_URL }, 1000, fetchImpl);
+    expect(second.outcome).toBe("done");
+    expect(puts.has("posts/POST6/hls/master.m3u8")).toBe(true);
+  });
+
   it("drops renditions from the bottom until the ladder fits the budget", async () => {
     // 1+2+3 Mbps × 600s ≈ 75+150+225MB plus three audio estimates exceeds
     // 256MiB; dropping 270 then 360 leaves the 720p pair inside the cap.
@@ -182,9 +217,15 @@ describe("storeHlsLadder", () => {
       ],
       durationSec: 600,
     });
-    const result = await storeHlsLadder(env, "POST2", { masterUrl: MASTER_URL }, fetchImpl);
-    expect(result).not.toBeNull();
-    expect(result?.byteSize ?? 0).toBeLessThanOrEqual(MAX_HLS_LADDER_BYTES);
+    const advanced = await advanceHlsLadder(
+      env,
+      "POST2",
+      { masterUrl: MASTER_URL },
+      1000,
+      fetchImpl,
+    );
+    expect(advanced.outcome).toBe("done");
+    expect(advanced.result?.byteSize ?? 0).toBeLessThanOrEqual(MAX_HLS_LADDER_BYTES);
     const keys = [...puts.keys()];
     expect(keys.some((k) => k.includes("/vid/720/seg0.m4s"))).toBe(true);
     expect(keys.some((k) => k.includes("/vid/360/seg0.m4s"))).toBe(false);
@@ -196,24 +237,41 @@ describe("storeHlsLadder", () => {
     expect(master?.body).not.toContain("/api/hls/POST2/amplify_video/V1/pl/avc1/270/");
   });
 
-  it("returns null when even the smallest ladder overflows or a segment fails", async () => {
+  it("reports impossible when even the smallest ladder overflows", async () => {
     const overflowing = buildFixtures({
       renditions: [{ name: "720", bandwidth: 20_000_000, audio: "audio-c" }],
       durationSec: 600,
     });
-    expect(
-      await storeHlsLadder(
-        overflowing.env,
-        "POST3",
-        { masterUrl: MASTER_URL },
-        overflowing.fetchImpl,
-      ),
-    ).toBeNull();
+    const advanced = await advanceHlsLadder(
+      overflowing.env,
+      "POST3",
+      { masterUrl: MASTER_URL },
+      1000,
+      overflowing.fetchImpl,
+    );
+    expect(advanced.outcome).toBe("impossible");
+  });
 
+  it("asks for continuation when an object fails or the master is unreachable", async () => {
     const failing = buildFixtures({ failSegmentAt: "/vid/360/seg0.m4s" });
-    expect(
-      await storeHlsLadder(failing.env, "POST4", { masterUrl: MASTER_URL }, failing.fetchImpl),
-    ).toBeNull();
+    const failedRun = await advanceHlsLadder(
+      failing.env,
+      "POST4",
+      { masterUrl: MASTER_URL },
+      1000,
+      failing.fetchImpl,
+    );
+    expect(failedRun.outcome).toBe("continue");
+
+    const deadMaster = buildFixtures();
+    const unreachable = await advanceHlsLadder(
+      deadMaster.env,
+      "POST7",
+      { masterUrl: "https://video.twimg.com/dead/master.m3u8" },
+      1000,
+      deadMaster.fetchImpl,
+    );
+    expect(unreachable.outcome).toBe("continue");
   });
 });
 

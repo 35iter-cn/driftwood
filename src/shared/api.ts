@@ -10,6 +10,12 @@ export const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 export const MAX_VIDEO_BYTES = 64 * 1024 * 1024;
 // Total download budget for one X HLS ladder (all renditions + audio tracks).
 export const MAX_HLS_LADDER_BYTES = 256 * 1024 * 1024;
+// Free-plan Workers allow 50 external subrequests per invocation; leave head
+// room for the resolve fetch and redirects.
+export const INGEST_EXTERNAL_SUBREQUEST_BUDGET = 43;
+// Self-enqueue cap for one incomplete HLS ladder before falling back to the
+// single-file archive path.
+export const MAX_HLS_CONTINUATIONS = 80;
 export const TEXT_CAP_CHARS = 65_536;
 
 export const PlatformSchema = z.enum(["twitter", "youtube", "generic"]);

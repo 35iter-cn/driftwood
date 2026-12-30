@@ -6,7 +6,7 @@ import server, { type Env, type IngestMessage } from "../../src/server/index";
 import { AdapterError } from "../../src/server/platforms/index";
 import { submitLink } from "../../src/server/services/ingest";
 import { processIngestMessage } from "../../src/server/services/process-ingest";
-import { DEGRADED_SUBMIT_LIMIT_PER_HOUR } from "../../src/shared/api";
+import { DEGRADED_SUBMIT_LIMIT_PER_HOUR, MAX_HLS_CONTINUATIONS } from "../../src/shared/api";
 
 // pool-workers env typing differs from declared Env; server only touches listed keys.
 const workerEnv = env as unknown as Env;
@@ -324,6 +324,12 @@ function ladderFixture(): {
 }
 
 describe("processIngestMessage HLS ladder", () => {
+  const capturingQueue = (sent: IngestMessage[]): Env =>
+    ({
+      ...workerEnv,
+      INGEST_QUEUE: { send: async (message: IngestMessage) => void sent.push(message) },
+    }) as unknown as Env;
+
   it("archives an X video as a rewritten ladder and serves master and segments back", async () => {
     const fixture = ladderFixture();
     vi.stubGlobal("fetch", fixture.fetchImpl);
@@ -388,7 +394,60 @@ describe("processIngestMessage HLS ladder", () => {
     expect(subText).toContain(`/api/hls/${id}/amplify_video/VX/vid/high/seg1.m4s`);
   });
 
-  it("falls back to a single file and marks videoDegraded when the ladder fails", async () => {
+  it("completes an over-budget ladder across continuation messages", async () => {
+    const fixture = ladderFixture();
+    vi.stubGlobal("fetch", fixture.fetchImpl);
+    const id = ulid();
+    await seedPost({ id, canonical: `https://x.com/i/status/resume-${id}`, status: "pending" });
+    const resolve = async () => ({
+      authorName: null,
+      authorHandle: null,
+      text: "resume post",
+      publishedAt: null,
+      media: [
+        {
+          kind: "video" as const,
+          url: fixture.topMp4Url,
+          width: 1280,
+          height: 720,
+          hls: { masterUrl: fixture.masterUrl, mp4Fallbacks: [{ url: fixture.topMp4Url }] },
+        },
+      ],
+    });
+
+    const sent: IngestMessage[] = [];
+    await processIngestMessage(
+      { body: { postId: id } satisfies IngestMessage },
+      capturingQueue(sent),
+      {
+        resolve,
+        externalBudget: 10,
+      },
+    );
+    expect(await postStatus(id)).toBe("pending");
+    const midRows = await workerEnv.DB.prepare("SELECT COUNT(*) AS n FROM media WHERE post_id = ?")
+      .bind(id)
+      .first<{ n: number }>();
+    expect(midRows?.n).toBe(0);
+    expect(sent).toHaveLength(1);
+
+    await processIngestMessage({ body: sent[0] }, capturingQueue(sent), { resolve });
+    expect(await postStatus(id)).toBe("ready");
+    const row = await workerEnv.DB.prepare(
+      "SELECT m.kind, p.video_degraded FROM media m JOIN posts p ON p.id = m.post_id WHERE m.post_id = ?",
+    )
+      .bind(id)
+      .first<{ kind: string; video_degraded: number }>();
+    expect(row?.kind).toBe("hls");
+    expect(row?.video_degraded).toBe(0);
+    const segHead = await workerEnv.MEDIA.head(
+      `posts/${id}/hls/amplify_video/VX/vid/high/seg1.m4s`,
+    );
+    expect(segHead).not.toBeNull();
+    vi.unstubAllGlobals();
+  });
+
+  it("falls back to a single file and marks videoDegraded after continuations exhaust", async () => {
     const fixture = ladderFixture();
     const mp4Bytes = new Uint8Array(512).fill(9);
     vi.stubGlobal("fetch", async (url: string) => {
@@ -402,25 +461,34 @@ describe("processIngestMessage HLS ladder", () => {
     });
     const id = ulid();
     await seedPost({ id, canonical: `https://x.com/i/status/fallback-${id}`, status: "pending" });
-    await processIngestMessage({ body: { postId: id } satisfies IngestMessage }, workerEnv, {
-      resolve: async () => ({
-        authorName: null,
-        authorHandle: null,
-        text: "fallback post",
-        publishedAt: null,
-        media: [
-          {
-            kind: "video" as const,
-            url: fixture.topMp4Url,
-            width: 1280,
-            height: 720,
-            hls: { masterUrl: fixture.masterUrl, mp4Fallbacks: [{ url: fixture.topMp4Url }] },
-          },
-        ],
-      }),
+    const resolve = async () => ({
+      authorName: null,
+      authorHandle: null,
+      text: "fallback post",
+      publishedAt: null,
+      media: [
+        {
+          kind: "video" as const,
+          url: fixture.topMp4Url,
+          width: 1280,
+          height: 720,
+          hls: { masterUrl: fixture.masterUrl, mp4Fallbacks: [{ url: fixture.topMp4Url }] },
+        },
+      ],
     });
-    vi.unstubAllGlobals();
 
+    const sent: IngestMessage[] = [];
+    let body: IngestMessage = { postId: id };
+    let settled = false;
+    for (let i = 0; i < MAX_HLS_CONTINUATIONS + 2 && !settled; i++) {
+      await processIngestMessage({ body } satisfies { body: IngestMessage }, capturingQueue(sent), {
+        resolve,
+      });
+      const status = await postStatus(id);
+      settled = status === "ready" || status === "failed";
+      if (!settled) body = sent.shift() as IngestMessage;
+    }
+    expect(settled).toBe(true);
     const row = await workerEnv.DB.prepare(
       "SELECT m.kind, p.video_degraded FROM media m JOIN posts p ON p.id = m.post_id WHERE m.post_id = ?",
     )
@@ -428,7 +496,8 @@ describe("processIngestMessage HLS ladder", () => {
       .first<{ kind: string; video_degraded: number }>();
     expect(row?.kind).toBe("video");
     expect(row?.video_degraded).toBe(1);
-  });
+    vi.unstubAllGlobals();
+  }, 60_000);
 });
 
 describe("GET /api/media range delivery", () => {
