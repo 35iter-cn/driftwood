@@ -15,7 +15,7 @@ export default function CarouselArrow(props: {
         hover
           ? `opacity-0 group-hover:opacity-60 focus-visible:opacity-60 ${props.disabled ? "" : "hover:opacity-100"}`
           : `opacity-50 hover:opacity-100 focus-visible:opacity-100`
-      } ${props.dir === -1 ? "left-2" : "right-2"} ${props.disabled ? "pointer-events-none" : ""}`}
+      } ${props.dir === -1 ? "left-6" : "right-6"} ${props.disabled ? "pointer-events-none" : ""}`}
       onClick={() => props.onActivate()}
     >
       <svg

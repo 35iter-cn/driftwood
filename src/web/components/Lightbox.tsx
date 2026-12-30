@@ -83,9 +83,15 @@ export default function Lightbox(props: {
 
   onSettled(() => {
     opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const root = document.documentElement;
+    const prevOverflow = root.style.overflow;
+    root.style.overflow = "hidden";
     window.addEventListener("keydown", onKey);
     stage?.focus();
     preloadNeighbors(index());
+    return () => {
+      root.style.overflow = prevOverflow;
+    };
   });
 
   createEffect(

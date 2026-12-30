@@ -198,26 +198,43 @@ export default function VideoPlayer(props: {
                 {duration() - time() > 0 ? `-${fmt(duration() - time())}` : fmt(time())}
               </span>
             </div>
-            <div class="group/vol relative flex items-center gap-1">
-              <input
-                type="range"
+            <div class="relative flex items-center gap-2">
+              <fieldset
                 aria-label={t("player.volume")}
-                min={0}
-                max={1}
-                step={0.05}
-                value={volume()}
-                class="pointer-events-none absolute top-1/2 right-[calc(100%+8px)] hidden w-0 -translate-y-1/2 accent-white opacity-0 transition-all duration-150 group-hover/vol:w-24 group-hover/vol:pointer-events-auto group-hover/vol:opacity-100 md:block"
-                onInput={(e) => {
-                  const v = Number((e.target as HTMLInputElement).value);
-                  setVolume(v);
-                  setMuted(v === 0);
-                  if (video) video.volume = v;
-                }}
-              />
+                class="group/volb absolute top-1/2 right-10 z-10 hidden h-8 w-8 -translate-y-1/2 items-center justify-end overflow-hidden rounded-full bg-transparent transition-all duration-200 ease-out hover:w-36 hover:bg-white/15 md:flex"
+              >
+                <input
+                  type="range"
+                  aria-label={t("player.volume")}
+                  min={0}
+                  max={1}
+                  step={0.05}
+                  value={volume()}
+                  class="mx-2 h-1 w-24 shrink-0 accent-white opacity-0 transition-opacity delay-75 group-hover/volb:opacity-100"
+                  onInput={(e) => {
+                    const v = Number((e.target as HTMLInputElement).value);
+                    setVolume(v);
+                    setMuted(v === 0);
+                    if (video) video.volume = v;
+                  }}
+                />
+                <button
+                  type="button"
+                  aria-label={muted() ? t("player.unmute") : t("player.mute")}
+                  class="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-white"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setMuted((m) => !m);
+                    if (video) video.volume = volume();
+                  }}
+                >
+                  {muted() ? <VolumeX size={16} /> : <Volume2 size={16} />}
+                </button>
+              </fieldset>
               <button
                 type="button"
                 aria-label={muted() ? t("player.unmute") : t("player.mute")}
-                class="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-white hover:bg-white/20"
+                class="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-white transition-colors hover:bg-white/20 md:hidden"
                 onClick={(e) => {
                   e.stopPropagation();
                   setMuted((m) => !m);
@@ -229,7 +246,7 @@ export default function VideoPlayer(props: {
               <button
                 type="button"
                 aria-label={t("player.fullscreen")}
-                class="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-white hover:bg-white/20"
+                class="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-white transition-colors hover:bg-white/20"
                 onClick={(e) => {
                   e.stopPropagation();
                   toggleFullscreen();
