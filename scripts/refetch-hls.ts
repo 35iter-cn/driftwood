@@ -56,8 +56,9 @@ async function main(): Promise<void> {
   const targets = d1(
     `SELECT p.id, p.source_url, p.status, p.hidden_at FROM posts p
      WHERE p.platform = 'twitter'
-       AND EXISTS (SELECT 1 FROM media m WHERE m.post_id = p.id AND m.kind IN ('video','hls'))
-       AND NOT EXISTS (SELECT 1 FROM media m2 WHERE m2.post_id = p.id AND m2.kind = 'hls')`,
+       AND NOT EXISTS (SELECT 1 FROM media m2 WHERE m2.post_id = p.id AND m2.kind = 'hls')
+       AND (EXISTS (SELECT 1 FROM media m WHERE m.post_id = p.id AND m.kind = 'video')
+         OR p.video_degraded = 1)`,
   ) as TargetPost[];
 
   console.log(`${targets.length} post(s) to refetch${dryRun ? " (dry run)" : ""}`);

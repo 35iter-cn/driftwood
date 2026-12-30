@@ -1,16 +1,24 @@
-import { MAX_MEDIA_PER_POST } from "../../shared/api";
+import {
+  INGEST_EXTERNAL_SUBREQUEST_BUDGET,
+  MAX_HLS_CONTINUATIONS,
+  MAX_MEDIA_PER_POST,
+} from "../../shared/api";
 import type { Env, IngestMessage } from "../env";
 import * as db from "../infra/db";
-import { storeHlsLadder } from "../infra/hls";
+import { advanceHlsLadder } from "../infra/hls";
 import { storeMedia } from "../infra/media";
 import { AdapterError, adapterFor, type ResolvedPost } from "../platforms/index";
 
 export async function processIngestMessage(
   message: { body: IngestMessage },
   env: Env,
-  opts: { resolve?: (sourceUrl: string) => Promise<ResolvedPost> } = {},
+  opts: {
+    resolve?: (sourceUrl: string) => Promise<ResolvedPost>;
+    externalBudget?: number;
+  } = {},
 ): Promise<void> {
   const postId = message.body.postId;
+  const attempt = message.body.attempt ?? 0;
   const row = await db.findPostById(env, postId);
   if (row?.status !== "pending") return;
 
@@ -31,61 +39,80 @@ export async function processIngestMessage(
   // Posters accompany their video but do not count against the display cap.
   const displayable = resolved.media.filter((m) => m.kind !== "poster");
   const posters = resolved.media.filter((m) => m.kind === "poster");
+  const displayCap = Math.min(displayable.length, MAX_MEDIA_PER_POST);
+  const posterCap = Math.min(posters.length, MAX_MEDIA_PER_POST);
   let skipped = 0;
   let hlsFallback = false;
-  let nextPosition = 0;
-  for (let i = 0; i < Math.min(displayable.length, MAX_MEDIA_PER_POST); i++) {
-    const ref = displayable[i];
-    if (ref.hls?.masterUrl) {
-      const ladder = await storeHlsLadder(env, postId, ref.hls);
-      if (ladder) {
-        console.log("hls-stored", postId, ladder.r2Key, ladder.byteSize);
+  let position = 0;
+  let dIdx = 0;
+  let pIdx = 0;
+  const budget = opts.externalBudget ?? INGEST_EXTERNAL_SUBREQUEST_BUDGET;
+
+  while (dIdx < displayCap || pIdx < posterCap) {
+    if (dIdx < displayCap) {
+      const ref = displayable[dIdx];
+      if (ref.hls?.masterUrl) {
+        const advanced = await advanceHlsLadder(env, postId, ref.hls, budget - 1);
+        if (advanced.outcome === "done" && advanced.result) {
+          console.log("hls-stored", postId, advanced.result.r2Key, advanced.result.byteSize);
+          await db.upsertMedia(env, {
+            postId,
+            kind: "hls",
+            r2Key: advanced.result.r2Key,
+            contentType: advanced.result.contentType,
+            byteSize: advanced.result.byteSize,
+            width: ref.width ?? null,
+            height: ref.height ?? null,
+            position,
+          });
+          position += 1;
+          dIdx += 1;
+          continue;
+        }
+        hlsFallback = true;
+        if (advanced.outcome === "continue") {
+          if (attempt + 1 < MAX_HLS_CONTINUATIONS) {
+            await env.INGEST_QUEUE.send({ postId, attempt: attempt + 1 });
+            return;
+          }
+          console.log("hls-continuations-exhausted", postId, attempt);
+        } else {
+          console.log("hls-ladder-impossible", postId);
+        }
+      }
+      const stored = await storeMedia(env, postId, ref, position);
+      if (!stored) {
+        skipped += 1;
+      } else {
         await db.upsertMedia(env, {
           postId,
-          kind: "hls",
-          r2Key: ladder.r2Key,
-          contentType: ladder.contentType,
-          byteSize: ladder.byteSize,
+          kind: stored.kind,
+          r2Key: stored.r2Key,
+          contentType: stored.contentType,
+          byteSize: stored.byteSize,
           width: ref.width ?? null,
           height: ref.height ?? null,
-          position: nextPosition,
+          position,
         });
-        nextPosition += 1;
-        continue;
       }
-      hlsFallback = true;
-      console.log("hls-fallback-to-single", postId, nextPosition);
-    }
-    const stored = await storeMedia(env, postId, ref, nextPosition);
-    if (!stored) {
-      skipped += 1;
-      nextPosition += 1;
+      position += 1;
+      dIdx += 1;
       continue;
     }
-    await db.upsertMedia(env, {
-      postId,
-      kind: stored.kind,
-      r2Key: stored.r2Key,
-      contentType: stored.contentType,
-      byteSize: stored.byteSize,
-      width: ref.width ?? null,
-      height: ref.height ?? null,
-      position: nextPosition,
-    });
-    nextPosition += 1;
-  }
-  for (const poster of posters.slice(0, MAX_MEDIA_PER_POST)) {
-    const stored = await storeMedia(env, postId, poster, nextPosition);
-    if (!stored) continue;
-    await db.upsertMedia(env, {
-      postId,
-      kind: "poster",
-      r2Key: stored.r2Key,
-      contentType: stored.contentType,
-      byteSize: stored.byteSize,
-      position: nextPosition,
-    });
-    nextPosition += 1;
+
+    const stored = await storeMedia(env, postId, posters[pIdx], position);
+    if (stored) {
+      await db.upsertMedia(env, {
+        postId,
+        kind: "poster",
+        r2Key: stored.r2Key,
+        contentType: stored.contentType,
+        byteSize: stored.byteSize,
+        position,
+      });
+      position += 1;
+    }
+    pIdx += 1;
   }
 
   await db.markReady(env, postId, {

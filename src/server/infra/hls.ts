@@ -13,6 +13,13 @@ export interface HlsLadderResult {
   objectCount: number;
 }
 
+export type AdvanceOutcome = "done" | "continue" | "impossible";
+
+export interface AdvanceResult {
+  outcome: AdvanceOutcome;
+  result?: HlsLadderResult;
+}
+
 interface Rendition {
   playlistUrl: string;
   bandwidth: number;
@@ -234,51 +241,72 @@ export async function serveLadderObject(
   return serveStoredMedia(env, `posts/${postId}/hls/${path}`, hlsContentType(path), rangeHeader);
 }
 
-export async function storeHlsLadder(
+const ladderPrefix = (postId: string): string => `posts/${postId}/hls/`;
+
+async function storedLadderSizes(env: Env, postId: string): Promise<Map<string, number>> {
+  const prefix = ladderPrefix(postId);
+  const sizes = new Map<string, number>();
+  let cursor: string | undefined;
+  do {
+    const listed = await env.MEDIA.list({
+      prefix,
+      limit: 1000,
+      ...(cursor ? { cursor } : {}),
+    });
+    for (const object of listed.objects) sizes.set(object.key.slice(prefix.length), object.size);
+    cursor = listed.truncated ? listed.cursor : undefined;
+  } while (cursor);
+  return sizes;
+}
+
+interface LadderObject {
+  url: string;
+  key: string;
+  contentType: string;
+}
+
+// Free-plan Workers allow 50 external subrequests per invocation; one chunk
+// advances the ladder as far as that budget allows and reports whether more
+// continuations are needed. Progress lives in R2 itself: objects already
+// stored are skipped via a prefix listing, so every call is idempotent.
+export async function advanceHlsLadder(
   env: Env,
   postId: string,
   ref: HlsLadderRef,
+  externalBudget: number,
   fetchImpl: FetchLike = (url) => fetch(url),
-): Promise<HlsLadderResult | null> {
+): Promise<AdvanceResult> {
+  let used = 0;
   const masterText = await fetchTextWithRetry(ref.masterUrl, fetchImpl);
-  if (masterText === null) return null;
+  used += 1;
+  if (masterText === null) return { outcome: "continue" };
   const { renditions, audioGroups } = parseMasterPlaylist(masterText, ref.masterUrl);
-  if (renditions.length === 0) {
-    console.log("hls-ladder-abort", postId, "no-renditions");
-    return null;
-  }
+  if (renditions.length === 0) return { outcome: "done" };
 
   const playlistUrls = [
     ...new Set([...renditions.map((r) => r.playlistUrl), ...audioGroups.values()]),
   ];
   const playlistTexts = new Map<string, string>();
-  const fetched = await Promise.all(playlistUrls.map((u) => fetchTextWithRetry(u, fetchImpl)));
-  for (let i = 0; i < playlistUrls.length; i++) {
-    const text = fetched[i];
-    if (text === null) {
-      console.log("hls-ladder-abort", postId, "subplaylist", playlistUrls[i]);
-      return null;
-    }
-    playlistTexts.set(playlistUrls[i], text);
+  for (const url of playlistUrls) {
+    const text = await fetchTextWithRetry(url, fetchImpl);
+    used += 1;
+    if (text === null) return { outcome: "continue" };
+    playlistTexts.set(url, text);
   }
 
   const parsed = new Map<string, ParsedPlaylist>();
   for (const url of playlistUrls) {
     parsed.set(url, parseMediaPlaylist(playlistTexts.get(url) as string, url));
   }
-  for (const rendition of renditions) {
-    const info = parsed.get(rendition.playlistUrl) as ParsedPlaylist;
-    if (info.segmentUrls.length === 0) return null;
-  }
 
-  const estimate = (kept: Rendition[]): number => {
+  const estimate = (candidates: Rendition[]): number => {
     let total = 0;
-    for (const r of kept) {
+    for (const r of candidates) {
       const info = parsed.get(r.playlistUrl) as ParsedPlaylist;
       total += (r.bandwidth / 8) * info.durationSec;
     }
     const usedAudio = new Set(
-      kept.map((r) => r.audioGroupId).filter((g): g is string => g !== null),
+      candidates.map((r) => r.audioGroupId).filter((g): g is string => g !== null),
     );
     for (const group of usedAudio) {
       const uri = audioGroups.get(group);
@@ -293,125 +321,104 @@ export async function storeHlsLadder(
   let kept = byBandwidthDesc;
   while (kept.length > 1 && estimate(kept) > MAX_HLS_LADDER_BYTES) kept = kept.slice(0, -1);
   if (estimate(kept) > MAX_HLS_LADDER_BYTES) {
-    console.log("hls-ladder-abort", postId, "over-budget", Math.round(estimate(kept) / 1e6));
-    return null;
+    console.log("hls-ladder-impossible", postId, "over-budget", Math.round(estimate(kept) / 1e6));
+    return { outcome: "impossible" };
   }
 
-  const budget = { bytes: 0, exceeded: false };
-  let objectCount = 0;
-  const accounted = (stored: StoredObject): boolean => {
-    budget.bytes += stored.bytes;
-    objectCount += 1;
-    if (budget.bytes > MAX_HLS_LADDER_BYTES) budget.exceeded = true;
-    return !budget.exceeded;
+  const needed: LadderObject[] = [];
+  const pushSet = (playlistUrl: string): boolean => {
+    const info = parsed.get(playlistUrl) as ParsedPlaylist;
+    if (info.segmentUrls.length === 0) return false;
+    if (info.mapUrl) {
+      needed.push({
+        url: info.mapUrl,
+        key: `posts/${postId}/hls/${ladderPath(info.mapUrl)}`,
+        contentType: "video/mp4",
+      });
+    }
+    for (const segmentUrl of info.segmentUrls) {
+      needed.push({
+        url: segmentUrl,
+        key: `posts/${postId}/hls/${ladderPath(segmentUrl)}`,
+        contentType: "video/iso.segment",
+      });
+    }
+    return true;
   };
-
+  for (const rendition of kept) {
+    if (!pushSet(rendition.playlistUrl)) return { outcome: "impossible" };
+  }
   const usedAudioGroups = new Set(
     kept.map((r) => r.audioGroupId).filter((g): g is string => g !== null),
   );
-  const keptPlaylistUrls = new Set(kept.map((r) => r.playlistUrl));
+  for (const group of usedAudioGroups) pushSet(audioGroups.get(group) as string);
 
-  const storeRendition = async (rendition: Rendition): Promise<boolean> => {
-    const playlistUrl = rendition.playlistUrl;
-    const info = parsed.get(playlistUrl) as ParsedPlaylist;
-    if (info.mapUrl) {
-      const stored = await putObject(
-        env,
-        `posts/${postId}/hls/${ladderPath(info.mapUrl)}`,
-        info.mapUrl,
-        "video/mp4",
-        fetchImpl,
-      );
-      if (!stored || !accounted(stored)) return false;
-    }
-    for (const segmentUrl of info.segmentUrls) {
-      const stored = await putObject(
-        env,
-        `posts/${postId}/hls/${ladderPath(segmentUrl)}`,
-        segmentUrl,
-        "video/iso.segment",
-        fetchImpl,
-      );
-      if (!stored || !accounted(stored)) return false;
-    }
-    const rewritten = rewritePlaylist(
-      playlistTexts.get(playlistUrl) as string,
-      playlistUrl,
-      postId,
-    );
-    const key = `posts/${postId}/hls/${ladderPath(playlistUrl)}`;
-    await env.MEDIA.put(key, new Blob([rewritten]), {
-      httpMetadata: { contentType: "application/vnd.apple.mpegurl" },
-    });
-    budget.bytes += rewritten.length;
-    objectCount += 1;
-    return true;
-  };
-
-  const storeAudioGroup = async (groupId: string): Promise<boolean> => {
-    const uri = audioGroups.get(groupId) as string;
-    const info = parsed.get(uri) as ParsedPlaylist;
-    if (info.mapUrl) {
-      const stored = await putObject(
-        env,
-        `posts/${postId}/hls/${ladderPath(info.mapUrl)}`,
-        info.mapUrl,
-        "video/mp4",
-        fetchImpl,
-      );
-      if (!stored || !accounted(stored)) return false;
-    }
-    for (const segmentUrl of info.segmentUrls) {
-      const stored = await putObject(
-        env,
-        `posts/${postId}/hls/${ladderPath(segmentUrl)}`,
-        segmentUrl,
-        "video/iso.segment",
-        fetchImpl,
-      );
-      if (!stored || !accounted(stored)) return false;
-    }
-    const rewritten = rewritePlaylist(playlistTexts.get(uri) as string, uri, postId);
-    const key = `posts/${postId}/hls/${ladderPath(uri)}`;
-    await env.MEDIA.put(key, new Blob([rewritten]), {
-      httpMetadata: { contentType: "application/vnd.apple.mpegurl" },
-    });
-    budget.bytes += rewritten.length;
-    objectCount += 1;
-    return true;
-  };
-
-  const results = await Promise.all([
-    ...kept.map((r) => storeRendition(r)),
-    ...[...usedAudioGroups].map((g) => storeAudioGroup(g)),
-  ]);
-  if (results.includes(false) || budget.exceeded) {
-    console.log(
-      "hls-ladder-abort",
-      postId,
-      "download",
-      budget.exceeded ? "budget-exceeded" : "object-failure",
-    );
-    return null;
+  const existing = await storedLadderSizes(env, postId);
+  const pending = needed.filter((o) => !existing.has(o.key));
+  const storedKeys = new Set<string>();
+  for (const object of pending) {
+    if (used >= externalBudget) break;
+    used += 1;
+    const stored = await putObject(env, object.key, object.url, object.contentType, fetchImpl);
+    if (stored) storedKeys.add(object.key);
   }
-  console.log("hls-ladder-stored", postId, objectCount + 1, budget.bytes);
 
+  const complete = needed.every((o) => existing.has(o.key) || storedKeys.has(o.key));
+  if (!complete) return { outcome: "continue" };
+
+  for (const rendition of kept) {
+    await env.MEDIA.put(
+      `posts/${postId}/hls/${ladderPath(rendition.playlistUrl)}`,
+      new Blob([
+        rewritePlaylist(
+          playlistTexts.get(rendition.playlistUrl) as string,
+          rendition.playlistUrl,
+          postId,
+        ),
+      ]),
+      { httpMetadata: { contentType: "application/vnd.apple.mpegurl" } },
+    );
+  }
+  for (const group of usedAudioGroups) {
+    const uri = audioGroups.get(group) as string;
+    await env.MEDIA.put(
+      `posts/${postId}/hls/${ladderPath(uri)}`,
+      new Blob([rewritePlaylist(playlistTexts.get(uri) as string, uri, postId)]),
+      { httpMetadata: { contentType: "application/vnd.apple.mpegurl" } },
+    );
+  }
   const prunedMaster = pruneMasterPlaylist(
     masterText,
     ref.masterUrl,
-    keptPlaylistUrls,
+    new Set(kept.map((r) => r.playlistUrl)),
     usedAudioGroups,
   );
-  const rewrittenMaster = rewritePlaylist(prunedMaster, ref.masterUrl, postId);
   const masterKey = `posts/${postId}/hls/master.m3u8`;
-  await env.MEDIA.put(masterKey, new Blob([rewrittenMaster]), {
+  await env.MEDIA.put(masterKey, new Blob([rewritePlaylist(prunedMaster, ref.masterUrl, postId)]), {
     httpMetadata: { contentType: "application/vnd.apple.mpegurl" },
   });
 
+  const totals = await storedLadderSizes(env, postId);
+  const prefixLength = ladderPrefix(postId).length;
+  const ladderKeys = new Set([
+    ...needed.map((o) => o.key),
+    ...kept.map((r) => `posts/${postId}/hls/${ladderPath(r.playlistUrl)}`),
+    ...[...usedAudioGroups].map(
+      (g) => `posts/${postId}/hls/${ladderPath(audioGroups.get(g) as string)}`,
+    ),
+    masterKey,
+  ]);
+  let byteSize = 0;
+  for (const key of ladderKeys) byteSize += totals.get(key.slice(prefixLength)) ?? 0;
+  console.log("hls-ladder-stored", postId, ladderKeys.size, byteSize);
+
   return {
-    r2Key: masterKey,
-    contentType: "application/vnd.apple.mpegurl",
-    byteSize: budget.bytes + rewrittenMaster.length,
-    objectCount: objectCount + 1,
+    outcome: "done",
+    result: {
+      r2Key: masterKey,
+      contentType: "application/vnd.apple.mpegurl",
+      byteSize,
+      objectCount: ladderKeys.size,
+    },
   };
 }

@@ -36,6 +36,5 @@
   "workers_dev": true,
   "vars": { "TURNSTILE_SITEKEY": "0x4AAAAAAHHkmFKN5nG53mM0" },
   "routes": [{ "pattern": "driftwood.35iter.cn", "custom_domain": true }],
-  "limits": { "subrequests": 10000 },
   "triggers": { "crons": ["0 * * * *"] }
 }
