@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { Env } from "../env";
+import { httpFetch } from "./http";
 
 export async function verifyTurnstile(
   env: Env,
@@ -9,7 +10,7 @@ export async function verifyTurnstile(
   const secret = env.TURNSTILE_SECRET_KEY;
   if (!secret) return true;
   try {
-    const res = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
+    const res = await httpFetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ secret, response: token }),
