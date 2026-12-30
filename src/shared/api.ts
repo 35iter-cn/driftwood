@@ -8,6 +8,8 @@ export const REPORT_LIMIT_PER_HOUR = 25;
 export const MAX_MEDIA_PER_POST = 8;
 export const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 export const MAX_VIDEO_BYTES = 64 * 1024 * 1024;
+// Total download budget for one X HLS ladder (all renditions + audio tracks).
+export const MAX_HLS_LADDER_BYTES = 256 * 1024 * 1024;
 export const TEXT_CAP_CHARS = 65_536;
 
 export const PlatformSchema = z.enum(["twitter", "youtube", "generic"]);
@@ -24,7 +26,7 @@ export const FailReasonSchema = z.enum([
 ]);
 export type FailReason = z.infer<typeof FailReasonSchema>;
 
-export const MediaKindSchema = z.enum(["image", "video", "poster"]);
+export const MediaKindSchema = z.enum(["image", "video", "poster", "hls"]);
 export type MediaKind = z.infer<typeof MediaKindSchema>;
 
 export const ReportReasonSchema = z.enum([

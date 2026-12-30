@@ -1,7 +1,7 @@
 import { createMemo, createSignal, For, Show } from "solid-js";
 import type { MediaView } from "../../shared/api";
 import { t } from "../lib/i18n";
-import { postersOf, slidesOf } from "../lib/media";
+import { isVideoKind, postersOf, slidesOf } from "../lib/media";
 import CarouselArrow from "./CarouselArrow";
 import HapticWrap from "./HapticWrap";
 import VideoPlayer from "./VideoPlayer";
@@ -20,7 +20,7 @@ export default function MediaCarousel(props: {
     return slidesOf(props.media).map((media, i) => ({
       media,
       index: i,
-      videoOrdinal: media.kind === "video" ? videos++ : -1,
+      videoOrdinal: isVideoKind(media.kind) ? videos++ : -1,
     }));
   });
 
@@ -28,6 +28,7 @@ export default function MediaCarousel(props: {
 
   const FALLBACK_ASPECT: Record<string, number> = {
     video: 16 / 9,
+    hls: 16 / 9,
     image: 4 / 3,
   };
 
@@ -116,7 +117,7 @@ export default function MediaCarousel(props: {
                 }}
               >
                 <Show
-                  when={s.media.kind === "video"}
+                  when={isVideoKind(s.media.kind)}
                   fallback={
                     <img
                       src={s.media.url}
@@ -134,6 +135,7 @@ export default function MediaCarousel(props: {
                     poster={posters()[s.videoOrdinal]?.url}
                     width={s.media.width ?? undefined}
                     height={s.media.height ?? undefined}
+                    contentType={s.media.contentType}
                     mode="inline"
                   />
                 </Show>

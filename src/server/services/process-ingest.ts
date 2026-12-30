@@ -1,6 +1,7 @@
 import { MAX_MEDIA_PER_POST } from "../../shared/api";
 import type { Env, IngestMessage } from "../env";
 import * as db from "../infra/db";
+import { storeHlsLadder } from "../infra/hls";
 import { storeMedia } from "../infra/media";
 import { AdapterError, adapterFor, type ResolvedPost } from "../platforms/index";
 
@@ -31,9 +32,29 @@ export async function processIngestMessage(
   const displayable = resolved.media.filter((m) => m.kind !== "poster");
   const posters = resolved.media.filter((m) => m.kind === "poster");
   let skipped = 0;
+  let hlsFallback = false;
   let nextPosition = 0;
   for (let i = 0; i < Math.min(displayable.length, MAX_MEDIA_PER_POST); i++) {
-    const stored = await storeMedia(env, postId, displayable[i], nextPosition);
+    const ref = displayable[i];
+    if (ref.hls?.masterUrl) {
+      const ladder = await storeHlsLadder(env, postId, ref.hls);
+      if (ladder) {
+        await db.upsertMedia(env, {
+          postId,
+          kind: "hls",
+          r2Key: ladder.r2Key,
+          contentType: ladder.contentType,
+          byteSize: ladder.byteSize,
+          width: ref.width ?? null,
+          height: ref.height ?? null,
+          position: nextPosition,
+        });
+        nextPosition += 1;
+        continue;
+      }
+      hlsFallback = true;
+    }
+    const stored = await storeMedia(env, postId, ref, nextPosition);
     if (!stored) {
       skipped += 1;
       nextPosition += 1;
@@ -45,8 +66,8 @@ export async function processIngestMessage(
       r2Key: stored.r2Key,
       contentType: stored.contentType,
       byteSize: stored.byteSize,
-      width: displayable[i].width ?? null,
-      height: displayable[i].height ?? null,
+      width: ref.width ?? null,
+      height: ref.height ?? null,
       position: nextPosition,
     });
     nextPosition += 1;
@@ -71,6 +92,6 @@ export async function processIngestMessage(
     text: resolved.text,
     publishedAt: resolved.publishedAt,
     mediaSkipped: skipped,
-    videoDegraded: resolved.videoDegraded ?? false,
+    videoDegraded: (resolved.videoDegraded ?? false) || hlsFallback,
   });
 }

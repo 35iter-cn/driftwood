@@ -6,6 +6,12 @@ import { USER_AGENT } from "./user-agent";
 const STATUS_RE =
   /^https?:\/\/(?:www\.)?(?:x|twitter|fxtwitter|vxtwitter)\.com\/(?:i\/status|[^/]+\/status(?:es)?)\/(\d+)/;
 
+const FxVideoFormatSchema = z.object({
+  url: z.string().optional(),
+  container: z.string().optional(),
+  bitrate: z.number().int().nonnegative().optional(),
+});
+
 const FxTweetSchema = z.object({
   text: z.string().optional(),
   created_timestamp: z.number().optional(),
@@ -20,6 +26,7 @@ const FxTweetSchema = z.object({
             thumbnail_url: z.string().optional(),
             width: z.number().int().positive().optional(),
             height: z.number().int().positive().optional(),
+            formats: z.array(FxVideoFormatSchema).optional(),
           }),
         )
         .optional(),
@@ -58,11 +65,19 @@ export const twitterAdapter: PlatformAdapter = {
     }
     for (const video of tweet.media?.videos ?? []) {
       if (!video.url || media.length >= MAX_MEDIA_PER_POST) continue;
+      const formats = video.formats ?? [];
+      const masterUrl = formats.find((f) => f.container === "m3u8" && f.url)?.url;
+      const mp4Fallbacks = formats
+        .filter((f) => f.container === "mp4" && f.url)
+        .sort((a, b) => (b.bitrate ?? 0) - (a.bitrate ?? 0))
+        .map((f) => ({ url: f.url as string }));
       media.push({
         kind: "video",
-        url: video.url,
+        // Without a master playlist the top-bitrate single file stays the url.
+        url: mp4Fallbacks[0]?.url ?? video.url,
         width: video.width,
         height: video.height,
+        hls: masterUrl ? { masterUrl, mp4Fallbacks } : undefined,
       });
       if (video.thumbnail_url && media.length < MAX_MEDIA_PER_POST)
         media.push({ kind: "poster", url: video.thumbnail_url });

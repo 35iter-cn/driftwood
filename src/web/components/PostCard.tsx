@@ -2,6 +2,7 @@ import { Copy, ExternalLink, Flag, Link2 } from "@lucide/solid";
 import { createSignal, Show } from "solid-js";
 import type { PostView } from "../../shared/api";
 import { t, useLocale } from "../lib/i18n";
+import { isVideoKind } from "../lib/media";
 import Lightbox from "./Lightbox";
 import MediaCarousel from "./MediaCarousel";
 import MenuButton from "./MenuButton";
@@ -16,7 +17,7 @@ export default function PostCard(props: { post: PostView; onReport?: (id: string
   const images = () => props.post.media.filter((m) => m.kind === "image");
   const hasMedia = () => props.post.media.some((m) => m.kind !== "poster");
   const singleImageOnly = () =>
-    images().length === 1 && !props.post.media.some((m) => m.kind === "video");
+    images().length === 1 && !props.post.media.some((m) => isVideoKind(m.kind));
 
   const archiveLabel = (): string =>
     new Intl.DateTimeFormat(locale() === "zh" ? "zh-CN" : "en-US", {

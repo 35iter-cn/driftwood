@@ -1,7 +1,7 @@
 import { applyD1Migrations } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { ulid } from "ulid";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import server, { type Env, type IngestMessage } from "../../src/server/index";
 import { AdapterError } from "../../src/server/platforms/index";
 import { submitLink } from "../../src/server/services/ingest";
@@ -35,7 +35,7 @@ ALTER TABLE posts ADD COLUMN video_degraded INTEGER NOT NULL DEFAULT 0;
 CREATE TABLE media (
   id TEXT PRIMARY KEY,
   post_id TEXT NOT NULL REFERENCES posts(id) ON DELETE CASCADE,
-  kind TEXT NOT NULL CHECK (kind IN ('image','video','poster')),
+  kind TEXT NOT NULL CHECK (kind IN ('image','video','poster','hls')),
   r2_key TEXT NOT NULL,
   content_type TEXT NOT NULL,
   byte_size INTEGER NOT NULL,
@@ -235,6 +235,242 @@ describe("processIngestMessage", () => {
       },
     });
     expect(await postStatus(id)).toBe("failed");
+  });
+});
+
+const FIXTURE_ORIGIN = "https://video.twimg.com";
+
+function ladderFixture(): {
+  masterUrl: string;
+  topMp4Url: string;
+  fetchImpl: (url: string) => Promise<Response>;
+  segmentPath: string;
+} {
+  const masterUrl = `${FIXTURE_ORIGIN}/amplify_video/VX/pl/master.m3u8?tag=29`;
+  const files = new Map<string, Uint8Array | string>();
+  const mediaPlaylist = (kind: "vid" | "aud", tag: string): string =>
+    [
+      "#EXTM3U",
+      "#EXT-X-VERSION:6",
+      "#EXT-X-TARGETDURATION:3",
+      "#EXT-X-PLAYLIST-TYPE:VOD",
+      `#EXT-X-MAP:URI="/amplify_video/VX/${kind}/${tag}/init.mp4"`,
+      "#EXTINF:3.000,",
+      `/amplify_video/VX/${kind}/${tag}/seg0.m4s`,
+      "#EXTINF:3.000,",
+      `/amplify_video/VX/${kind}/${tag}/seg1.m4s`,
+    ].join("\n");
+  files.set(
+    masterUrl,
+    [
+      "#EXTM3U",
+      "#EXT-X-VERSION:6",
+      '#EXT-X-MEDIA:NAME="Audio",TYPE=AUDIO,GROUP-ID="audio-a",AUTOSELECT=YES,URI="/amplify_video/VX/pl/mp4a/audio-a/low.m3u8"',
+      '#EXT-X-STREAM-INF:BANDWIDTH=223104,RESOLUTION=480x270,AUDIO="audio-a"',
+      "/amplify_video/VX/pl/avc1/low/main.m3u8",
+      '#EXT-X-MEDIA:NAME="Audio",TYPE=AUDIO,GROUP-ID="audio-b",AUTOSELECT=YES,URI="/amplify_video/VX/pl/mp4a/audio-b/high.m3u8"',
+      '#EXT-X-STREAM-INF:BANDWIDTH=1624441,RESOLUTION=1280x720,AUDIO="audio-b"',
+      "/amplify_video/VX/pl/avc1/high/main.m3u8",
+    ].join("\n"),
+  );
+  files.set(
+    `${FIXTURE_ORIGIN}/amplify_video/VX/pl/avc1/low/main.m3u8`,
+    mediaPlaylist("vid", "low"),
+  );
+  files.set(
+    `${FIXTURE_ORIGIN}/amplify_video/VX/pl/avc1/high/main.m3u8`,
+    mediaPlaylist("vid", "high"),
+  );
+  files.set(
+    `${FIXTURE_ORIGIN}/amplify_video/VX/pl/mp4a/audio-a/low.m3u8`,
+    mediaPlaylist("aud", "audio-a"),
+  );
+  files.set(
+    `${FIXTURE_ORIGIN}/amplify_video/VX/pl/mp4a/audio-b/high.m3u8`,
+    mediaPlaylist("aud", "audio-b"),
+  );
+  for (const kind of ["vid", "aud"] as const) {
+    const tags = kind === "vid" ? ["low", "high"] : ["audio-a", "audio-b"];
+    for (const tag of tags) {
+      files.set(
+        `${FIXTURE_ORIGIN}/amplify_video/VX/${kind}/${tag}/init.mp4`,
+        new Uint8Array(48).fill(2),
+      );
+      files.set(
+        `${FIXTURE_ORIGIN}/amplify_video/VX/${kind}/${tag}/seg0.m4s`,
+        new Uint8Array(24).fill(3),
+      );
+      files.set(
+        `${FIXTURE_ORIGIN}/amplify_video/VX/${kind}/${tag}/seg1.m4s`,
+        new Uint8Array(24).fill(4),
+      );
+    }
+  }
+  const fetchImpl = async (url: string): Promise<Response> => {
+    const file = files.get(url);
+    if (file === undefined) return new Response(null, { status: 404 });
+    if (typeof file === "string")
+      return new Response(file, { headers: { "content-type": "application/vnd.apple.mpegurl" } });
+    return new Response(file as unknown as BodyInit, {
+      headers: { "content-type": "video/iso.segment" },
+    });
+  };
+  return {
+    masterUrl,
+    topMp4Url: `${FIXTURE_ORIGIN}/amplify_video/VX/vid/avc1/high/top.mp4`,
+    fetchImpl,
+    segmentPath: `/api/hls/__ID__/amplify_video/VX/vid/high/seg0.m4s`,
+  };
+}
+
+describe("processIngestMessage HLS ladder", () => {
+  it("archives an X video as a rewritten ladder and serves master and segments back", async () => {
+    const fixture = ladderFixture();
+    vi.stubGlobal("fetch", fixture.fetchImpl);
+    const id = ulid();
+    await seedPost({ id, canonical: `https://x.com/i/status/hls-${id}`, status: "pending" });
+    await processIngestMessage({ body: { postId: id } satisfies IngestMessage }, workerEnv, {
+      resolve: async () => ({
+        authorName: null,
+        authorHandle: null,
+        text: "hls post",
+        publishedAt: null,
+        media: [
+          {
+            kind: "video" as const,
+            url: fixture.topMp4Url,
+            width: 1280,
+            height: 720,
+            hls: { masterUrl: fixture.masterUrl, mp4Fallbacks: [{ url: fixture.topMp4Url }] },
+          },
+        ],
+      }),
+    });
+    vi.unstubAllGlobals();
+
+    const row = await workerEnv.DB.prepare(
+      "SELECT kind, r2_key, content_type, byte_size, width, height FROM media WHERE post_id = ?",
+    )
+      .bind(id)
+      .first<{
+        kind: string;
+        r2_key: string;
+        content_type: string;
+        byte_size: number;
+        width: number | null;
+        height: number | null;
+      }>();
+    expect(row?.kind).toBe("hls");
+    expect(row?.r2_key).toBe(`posts/${id}/hls/master.m3u8`);
+    expect(row?.content_type).toBe("application/vnd.apple.mpegurl");
+    expect(row?.width).toBe(1280);
+
+    const res = await callApi(`/api/media/${id}/0`);
+    expect(res.status).toBe(200);
+    expect(res.headers.get("content-type")).toBe("application/vnd.apple.mpegurl");
+    const masterText = await res.text();
+    expect(masterText).toContain(`/api/hls/${id}/amplify_video/VX/pl/avc1/high/main.m3u8`);
+    expect(masterText).not.toContain("video.twimg.com");
+
+    const segPath = `/api/hls/${id}/amplify_video/VX/vid/high/seg0.m4s`;
+    const segRes = await callApi(segPath);
+    expect(segRes.status).toBe(200);
+    expect(segRes.headers.get("content-type")).toBe("video/iso.segment");
+    expect((await segRes.arrayBuffer()).byteLength).toBe(24);
+
+    const ranged = await callApi(segPath, { headers: { range: "bytes=0-9" } });
+    expect(ranged.status).toBe(206);
+    expect(ranged.headers.get("content-range")).toBe("bytes 0-9/24");
+
+    const subRes = await callApi(`/api/hls/${id}/amplify_video/VX/pl/avc1/high/main.m3u8`);
+    expect(subRes.status).toBe(200);
+    const subText = await subRes.text();
+    expect(subText).toContain(`/api/hls/${id}/amplify_video/VX/vid/high/seg1.m4s`);
+  });
+
+  it("falls back to a single file and marks videoDegraded when the ladder fails", async () => {
+    const fixture = ladderFixture();
+    const mp4Bytes = new Uint8Array(512).fill(9);
+    vi.stubGlobal("fetch", async (url: string) => {
+      if (url === fixture.topMp4Url)
+        return new Response(mp4Bytes, { headers: { "content-type": "video/mp4" } });
+      if (url === fixture.masterUrl)
+        return new Response("#EXTM3U\n#EXT-X-STREAM-INF:BANDWIDTH=1\n/pl/main.m3u8\n", {
+          headers: { "content-type": "application/vnd.apple.mpegurl" },
+        });
+      return new Response(null, { status: 500 });
+    });
+    const id = ulid();
+    await seedPost({ id, canonical: `https://x.com/i/status/fallback-${id}`, status: "pending" });
+    await processIngestMessage({ body: { postId: id } satisfies IngestMessage }, workerEnv, {
+      resolve: async () => ({
+        authorName: null,
+        authorHandle: null,
+        text: "fallback post",
+        publishedAt: null,
+        media: [
+          {
+            kind: "video" as const,
+            url: fixture.topMp4Url,
+            width: 1280,
+            height: 720,
+            hls: { masterUrl: fixture.masterUrl, mp4Fallbacks: [{ url: fixture.topMp4Url }] },
+          },
+        ],
+      }),
+    });
+    vi.unstubAllGlobals();
+
+    const row = await workerEnv.DB.prepare(
+      "SELECT m.kind, p.video_degraded FROM media m JOIN posts p ON p.id = m.post_id WHERE m.post_id = ?",
+    )
+      .bind(id)
+      .first<{ kind: string; video_degraded: number }>();
+    expect(row?.kind).toBe("video");
+    expect(row?.video_degraded).toBe(1);
+  });
+});
+
+describe("GET /api/media range delivery", () => {
+  it("serves 206 for single ranges, 416 beyond the end, 200 without or across ranges", async () => {
+    const id = ulid();
+    await seedPost({ id, canonical: `https://example.com/range-${id}`, status: "ready" });
+    const size = 4096;
+    await workerEnv.MEDIA.put(`posts/${id}/0.bin`, new Uint8Array(size).fill(7));
+    await workerEnv.DB.prepare(
+      "INSERT INTO media (id, post_id, kind, r2_key, content_type, byte_size, position) VALUES (?, ?, 'video', ?, 'video/mp4', ?, 0)",
+    )
+      .bind(ulid(), id, `posts/${id}/0.bin`, size)
+      .run();
+
+    const closed = await callApi(`/api/media/${id}/0`, { headers: { range: "bytes=0-1023" } });
+    expect(closed.status).toBe(206);
+    expect(closed.headers.get("accept-ranges")).toBe("bytes");
+    expect(closed.headers.get("content-range")).toBe(`bytes 0-1023/${size}`);
+    expect((await closed.arrayBuffer()).byteLength).toBe(1024);
+
+    const openEnded = await callApi(`/api/media/${id}/0`, { headers: { range: "bytes=1000-" } });
+    expect(openEnded.status).toBe(206);
+    expect(openEnded.headers.get("content-range")).toBe(`bytes 1000-${size - 1}/${size}`);
+    expect((await openEnded.arrayBuffer()).byteLength).toBe(size - 1000);
+
+    const suffix = await callApi(`/api/media/${id}/0`, { headers: { range: "bytes=-500" } });
+    expect(suffix.status).toBe(206);
+    expect(suffix.headers.get("content-range")).toBe(`bytes ${size - 500}-${size - 1}/${size}`);
+    expect((await suffix.arrayBuffer()).byteLength).toBe(500);
+
+    const beyond = await callApi(`/api/media/${id}/0`, { headers: { range: "bytes=999999-" } });
+    expect(beyond.status).toBe(416);
+    expect(beyond.headers.get("content-range")).toBe(`bytes */${size}`);
+
+    const multi = await callApi(`/api/media/${id}/0`, { headers: { range: "bytes=0-1,2-3" } });
+    expect(multi.status).toBe(200);
+    expect((await multi.arrayBuffer()).byteLength).toBe(size);
+
+    const whole = await callApi(`/api/media/${id}/0`);
+    expect(whole.status).toBe(200);
+    expect(whole.headers.get("accept-ranges")).toBe("bytes");
+    expect((await whole.arrayBuffer()).byteLength).toBe(size);
   });
 });
 
