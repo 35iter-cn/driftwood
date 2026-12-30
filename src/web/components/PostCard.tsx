@@ -83,11 +83,11 @@ export default function PostCard(props: { post: PostView; onReport?: (id: string
             href={`/p/${props.post.id}`}
             class="flex grow items-center gap-2 rounded-md focus-visible:outline-2 focus-visible:outline-accent"
           >
-            <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-neutral font-bold text-neutral-content">
+            <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-neutral font-semibold text-neutral-content">
               {(props.post.authorName ?? "?").slice(0, 1).toUpperCase()}
             </span>
             <span class="grow min-w-0">
-              <span class="block font-bold leading-tight truncate">
+              <span class="block font-semibold leading-tight truncate">
                 {props.post.authorName ?? "unknown"}
               </span>
               <span class="block text-muted">

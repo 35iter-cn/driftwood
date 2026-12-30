@@ -25,10 +25,6 @@ html {
 @theme {
   --color-muted: oklch(42% 0.015 170);
   --color-faint: oklch(62% 0.012 255);
-  --color-base-content: oklch(24% 0.012 255);
-  --color-base-100: oklch(97.5% 0.008 255);
-  --color-base-200: oklch(93% 0.01 255);
-  --color-base-300: oklch(88% 0.012 255);
 }
 
 h1,

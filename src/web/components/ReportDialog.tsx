@@ -64,7 +64,7 @@ export default function ReportDialog(props: { postId: string; onClose: () => voi
         tabindex={-1}
         class="modal-box max-w-sm mx-4 relative outline-none"
       >
-        <h3 id="report-dialog-title" class="font-bold pr-8">
+        <h3 id="report-dialog-title" class="font-semibold pr-8">
           {t("report.title")}
         </h3>
         <p class="text-muted mt-1">{t("report.hint")}</p>
