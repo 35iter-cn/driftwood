@@ -18,6 +18,13 @@ export const en = {
   "card.original": "View original",
   "card.report": "report",
   "card.preview": "Open image preview",
+  "player.play": "Play",
+  "player.pause": "Pause",
+  "player.mute": "Mute",
+  "player.unmute": "Unmute",
+  "player.seek": "Seek",
+  "player.volume": "Volume",
+  "player.fullscreen": "Fullscreen",
   "card.archivedVideo": "archived copy",
   "card.videoNotArchived": "video not archived — cover only",
   "hidden.banner":

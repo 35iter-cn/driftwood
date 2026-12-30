@@ -1,24 +1,21 @@
-import { createSignal, For, Show } from "solid-js";
+import { Copy, ExternalLink, Flag, Link2 } from "@lucide/solid";
+import { createSignal, Show } from "solid-js";
 import type { PostView } from "../../shared/api";
 import { t, useLocale } from "../lib/i18n";
-import HapticWrap from "./HapticWrap";
-import LazyVideo from "./LazyVideo";
 import Lightbox from "./Lightbox";
 import MediaCarousel from "./MediaCarousel";
 import MenuButton from "./MenuButton";
 
-export default function PostCard(props: {
-  post: PostView;
-  onReport?: (id: string) => void;
-  detail?: boolean;
-}) {
+export default function PostCard(props: { post: PostView; onReport?: (id: string) => void }) {
   const [locale] = useLocale();
   const [lightboxAt, setLightboxAt] = createSignal<number | null>(null);
   let singleDownX = 0;
   let singleDownY = 0;
+
   const images = () => props.post.media.filter((m) => m.kind === "image");
-  const videos = () => props.post.media.filter((m) => m.kind === "video");
-  const posters = () => props.post.media.filter((m) => m.kind === "poster");
+  const hasMedia = () => props.post.media.some((m) => m.kind !== "poster");
+  const singleImageOnly = () =>
+    images().length === 1 && !props.post.media.some((m) => m.kind === "video");
 
   const dateLabel = (): string =>
     new Intl.DateTimeFormat(locale() === "zh" ? "zh-CN" : "en-US", {
@@ -27,64 +24,81 @@ export default function PostCard(props: {
       day: "numeric",
     }).format(new Date(props.post.publishedAt as number));
 
+  const menuItems = () => [
+    {
+      key: "original",
+      label: t("card.original"),
+      icon: ExternalLink,
+      run: () => {
+        window.open(props.post.sourceUrl, "_blank", "noopener");
+      },
+    },
+    {
+      key: "detail",
+      label: t("menu.copyDetail"),
+      icon: Link2,
+      feedback: true,
+      run: () => navigator.clipboard.writeText(`${location.origin}/p/${props.post.id}`),
+    },
+    {
+      key: "copyOriginal",
+      label: t("menu.copyOriginal"),
+      icon: Copy,
+      feedback: true,
+      run: () => navigator.clipboard.writeText(props.post.sourceUrl),
+    },
+    {
+      key: "report",
+      label: t("card.report"),
+      icon: Flag,
+      run: () => props.onReport?.(props.post.id),
+    },
+  ];
+
   return (
     <article class="timeline-item">
       <div class="flex flex-col gap-3">
-        <a
-          href={`/p/${props.post.id}`}
-          class="flex items-center gap-3 rounded-md focus-visible:outline-2 focus-visible:outline-accent"
-        >
-          <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-neutral font-semibold text-neutral-content">
-            {(props.post.authorName ?? "?").slice(0, 1).toUpperCase()}
-          </span>
-          <span class="grow min-w-0">
-            <span class="block font-semibold leading-tight truncate">
-              {props.post.authorName ?? "unknown"}
+        <div class="flex items-center gap-2">
+          <a
+            href={`/p/${props.post.id}`}
+            class="flex grow items-center gap-3 rounded-md focus-visible:outline-2 focus-visible:outline-accent"
+          >
+            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-neutral font-semibold text-neutral-content">
+              {(props.post.authorName ?? "?").slice(0, 1).toUpperCase()}
             </span>
-            <span class="block text-sm text-muted">
-              {props.post.authorHandle ? `@${props.post.authorHandle} · ` : ""}
-              <span class="badge badge-outline align-middle">{props.post.platform}</span>
+            <span class="grow min-w-0">
+              <span class="block font-semibold leading-tight truncate">
+                {props.post.authorName ?? "unknown"}
+              </span>
+              <span class="block text-sm text-muted">
+                {props.post.authorHandle ? `@${props.post.authorHandle} · ` : ""}
+                {!hasMedia() && props.post.publishedAt ? (
+                  <time
+                    datetime={new Date(props.post.publishedAt).toISOString()}
+                    title={new Intl.DateTimeFormat(locale() === "zh" ? "zh-CN" : "en-US", {
+                      dateStyle: "long",
+                    }).format(new Date(props.post.publishedAt))}
+                  >
+                    {dateLabel()}
+                  </time>
+                ) : null}
+              </span>
             </span>
-          </span>
-          {props.post.publishedAt && (
-            <time
-              class="text-sm text-muted"
-              datetime={new Date(props.post.publishedAt).toISOString()}
-              title={new Intl.DateTimeFormat(locale() === "zh" ? "zh-CN" : "en-US", {
-                dateStyle: "long",
-              }).format(new Date(props.post.publishedAt))}
-            >
-              {dateLabel()}
-            </time>
-          )}
-        </a>
+          </a>
+          <span class="badge badge-outline align-middle text-xs">{props.post.platform}</span>
+          <MenuButton items={menuItems()} />
+        </div>
 
         {props.post.text && (
           <p class="text-base leading-relaxed whitespace-pre-wrap">{props.post.text}</p>
         )}
 
-        {props.detail ? (
-          <>
-            <For each={images()}>
-              {(m) => (
-                <img src={m.url} loading="lazy" decoding="async" alt="" class="w-full rounded-lg" />
-              )}
-            </For>
-            <For each={videos()}>
-              {(v, i) => (
-                <LazyVideo
-                  url={v.url}
-                  poster={posters()[i()]?.url}
-                  width={v.width ?? undefined}
-                  height={v.height ?? undefined}
-                  detail
-                />
-              )}
-            </For>
-          </>
-        ) : (
-          <>
-            <Show when={images().length === 1 ? images()[0] : undefined}>
+        <Show when={hasMedia()}>
+          <div class="relative">
+            <Show
+              when={singleImageOnly() ? images()[0] : undefined}
+              fallback={<MediaCarousel media={props.post.media} onOpen={(i) => setLightboxAt(i)} />}
+            >
               {(m) => (
                 <button
                   type="button"
@@ -114,25 +128,15 @@ export default function PostCard(props: {
                 </button>
               )}
             </Show>
-            <Show when={images().length > 1}>
-              <MediaCarousel images={images()} onOpen={(i) => setLightboxAt(i)} />
-            </Show>
-            <For each={videos()}>
-              {(v, i) => (
-                <figure class="relative m-0 overflow-hidden rounded-lg">
-                  <HapticWrap>
-                    <LazyVideo
-                      url={v.url}
-                      poster={posters()[i()]?.url}
-                      width={v.width ?? undefined}
-                      height={v.height ?? undefined}
-                    />
-                  </HapticWrap>
-                </figure>
-              )}
-            </For>
-          </>
-        )}
+          </div>
+          <Show when={props.post.publishedAt}>
+            <div class="flex">
+              <span class="rounded-full bg-black/55 px-2 py-0.5 text-xs text-white tabular-nums">
+                {dateLabel()}
+              </span>
+            </div>
+          </Show>
+        </Show>
 
         {props.post.videoDegraded && (
           <p class="text-sm text-muted">⚠ {t("card.videoNotArchived")}</p>
@@ -142,44 +146,14 @@ export default function PostCard(props: {
             {t("card.mediaSkipped").replace("{n}", String(props.post.mediaSkipped))}
           </p>
         )}
-
-        <footer class="flex items-center justify-between gap-2 pt-1">
-          <a
-            href={props.post.sourceUrl}
-            target="_blank"
-            rel="noreferrer"
-            class="btn btn-outline btn-sm"
-          >
-            ↗ {t("card.original")}
-          </a>
-          <div class="flex items-center gap-1">
-            <MenuButton
-              items={[
-                {
-                  key: "detail",
-                  label: t("menu.copyDetail"),
-                  feedback: true,
-                  run: () => navigator.clipboard.writeText(`${location.origin}/p/${props.post.id}`),
-                },
-                {
-                  key: "original",
-                  label: t("menu.copyOriginal"),
-                  feedback: true,
-                  run: () => navigator.clipboard.writeText(props.post.sourceUrl),
-                },
-                {
-                  key: "report",
-                  label: t("card.report"),
-                  run: () => props.onReport?.(props.post.id),
-                },
-              ]}
-            />
-          </div>
-        </footer>
       </div>
 
       {lightboxAt() !== null && (
-        <Lightbox images={images()} start={lightboxAt() ?? 0} onClose={() => setLightboxAt(null)} />
+        <Lightbox
+          media={props.post.media}
+          start={lightboxAt() ?? 0}
+          onClose={() => setLightboxAt(null)}
+        />
       )}
     </article>
   );

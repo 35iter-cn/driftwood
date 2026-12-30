@@ -1,8 +1,10 @@
-import { createEffect, createSignal, onCleanup, onSettled, Show } from "solid-js";
+import { X } from "@lucide/solid";
+import { createEffect, createMemo, createSignal, onCleanup, onSettled, Show } from "solid-js";
 import type { MediaView } from "../../shared/api";
 import { hapticTick } from "../lib/haptics";
 import { t } from "../lib/i18n";
 import CarouselArrow from "./CarouselArrow";
+import VideoPlayer from "./VideoPlayer";
 
 const SCALE_MIN = 1;
 const SCALE_MAX = 4;
@@ -10,7 +12,7 @@ const COMMIT_PX = 48;
 const COMMIT_VELOCITY = 420;
 
 export default function Lightbox(props: {
-  images: MediaView[];
+  media: MediaView[];
   start: number;
   onClose: () => void;
 }) {
@@ -30,6 +32,9 @@ export default function Lightbox(props: {
   let lastT = 0;
   let velocity = 0;
 
+  const slides = createMemo(() => props.media.filter((m) => m.kind !== "poster"));
+  const posters = createMemo(() => props.media.filter((m) => m.kind === "poster"));
+
   function clamp(value: number, min: number, max: number): number {
     return Math.max(min, Math.min(max, value));
   }
@@ -41,7 +46,7 @@ export default function Lightbox(props: {
 
   function commit(dir: number): void {
     const target = index() + dir;
-    if (target < 0 || target > props.images.length - 1) {
+    if (target < 0 || target > slides().length - 1) {
       springBack();
       return;
     }
@@ -51,7 +56,7 @@ export default function Lightbox(props: {
     resetZoom();
     setDrag(0);
     setIndex(target);
-    setTimeout(() => setExit(null), 480);
+    setTimeout(() => setExit(null), 520);
   }
 
   function springBack(): void {
@@ -62,7 +67,7 @@ export default function Lightbox(props: {
   }
 
   function switchTo(next: number): void {
-    const delta = clamp(next, 0, props.images.length - 1) - index();
+    const delta = clamp(next, 0, slides().length - 1) - index();
     if (delta === 0) return;
     commit(Math.sign(delta));
   }
@@ -79,21 +84,20 @@ export default function Lightbox(props: {
     opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     window.addEventListener("keydown", onKey);
     stage?.focus();
-    for (const offset of [-1, 1]) {
-      const neighbor = props.images[index() + offset];
-      if (neighbor) new Image().src = neighbor.url;
-    }
+    preloadNeighbors(index());
   });
 
   createEffect(
     () => index(),
-    () => {
-      for (const offset of [-1, 1]) {
-        const neighbor = props.images[index() + offset];
-        if (neighbor) new Image().src = neighbor.url;
-      }
-    },
+    (at) => preloadNeighbors(at),
   );
+
+  function preloadNeighbors(at: number): void {
+    for (const offset of [-1, 1]) {
+      const neighbor = slides()[at + offset];
+      if (neighbor && neighbor.kind === "image") new Image().src = neighbor.url;
+    }
+  }
 
   onCleanup(() => {
     window.removeEventListener("keydown", onKey);
@@ -112,7 +116,7 @@ export default function Lightbox(props: {
   }
 
   function rubber(dx: number): number {
-    const atEdge = (index() === 0 && dx > 0) || (index() === props.images.length - 1 && dx < 0);
+    const atEdge = (index() === 0 && dx > 0) || (index() === slides().length - 1 && dx < 0);
     return atEdge ? dx * 0.35 : dx;
   }
 
@@ -180,7 +184,50 @@ export default function Lightbox(props: {
     springBack();
   }
 
-  const current = () => props.images[index()];
+  const current = () => slides()[index()];
+
+  function renderSlide(m: MediaView, videoOrdinal: number, extraClass: string, withZoom: boolean) {
+    if (m.kind === "video") {
+      return (
+        <div
+          class={`relative h-full max-w-full ${extraClass}`}
+          style={{ "aspect-ratio": m.width && m.height ? `${m.width} / ${m.height}` : "16 / 9" }}
+        >
+          <VideoPlayer
+            url={m.url}
+            poster={posters()[videoOrdinal]?.url}
+            width={m.width ?? undefined}
+            height={m.height ?? undefined}
+            mode="lightbox"
+          />
+        </div>
+      );
+    }
+    return (
+      <img
+        ref={withZoom ? (el) => (shown = el as HTMLImageElement | undefined) : undefined}
+        src={m.url}
+        decoding="async"
+        alt=""
+        draggable={false}
+        class={`pointer-events-none absolute max-h-full max-w-full object-contain ${extraClass}`}
+        style={
+          withZoom
+            ? { transform: `translate(${pan().x}px, ${pan().y}px) scale(${scale()})` }
+            : undefined
+        }
+      />
+    );
+  }
+
+  const videoOrdinalCounter = -1;
+  function ordinalOf(m: MediaView): number {
+    const all = slides();
+    let count = -1;
+    for (const s of all.slice(0, all.indexOf(m) + 1)) if (s.kind === "video") count++;
+    void videoOrdinalCounter;
+    return count;
+  }
 
   return (
     <div
@@ -199,62 +246,49 @@ export default function Lightbox(props: {
         onPointerCancel={onPointerUp}
       >
         <Show when={exit()}>
-          {(e) => (
-            <img
-              src={props.images[e().idx].url}
-              alt=""
-              draggable={false}
-              class={`pointer-events-none absolute max-h-full max-w-full object-contain ${e().dir === 1 ? "lb-exit-left" : "lb-exit-right"}`}
-            />
-          )}
+          {(e) =>
+            renderSlide(
+              slides()[e().idx],
+              ordinalOf(slides()[e().idx]),
+              e().dir === 1 ? "lb-exit-left" : "lb-exit-right",
+              false,
+            )
+          }
         </Show>
         <div
           ref={(el) => (wrap = el)}
           class="flex h-full w-full items-center justify-center"
           style={{ transform: `translateX(${drag()}px)` }}
         >
-          <img
-            ref={(el) => {
-              shown = el as HTMLImageElement | undefined;
-            }}
-            src={current().url}
-            decoding="async"
-            alt=""
-            draggable={false}
-            class={`max-h-full max-w-full object-contain ${enterFrom() === 1 ? "lb-enter-right" : enterFrom() === -1 ? "lb-enter-left" : "lb-fade"}`}
-            style={{ transform: `translate(${pan().x}px, ${pan().y}px) scale(${scale()})` }}
-          />
+          {renderSlide(
+            current(),
+            ordinalOf(current()),
+            enterFrom() === 1 ? "lb-enter-right" : enterFrom() === -1 ? "lb-enter-left" : "lb-fade",
+            current().kind !== "video",
+          )}
         </div>
       </div>
 
       <button
         type="button"
         aria-label={t("lightbox.close")}
-        class="absolute top-[max(0.75rem,env(safe-area-inset-top))] left-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20 focus-visible:outline-2"
+        class="absolute top-[max(0.75rem,env(safe-area-inset-top))] left-3 z-20 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20 focus-visible:outline-2"
         onClick={() => props.onClose()}
       >
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          class="h-5 w-5"
-        >
-          <path d="M6 6l12 12M18 6L6 18" />
-        </svg>
+        <X size={20} />
       </button>
-      <Show when={props.images.length > 1}>
+      <Show when={slides().length > 1}>
         <CarouselArrow
           dir={-1}
+          reveal="always"
           disabled={index() === 0}
           label={t("carousel.previous")}
           onActivate={() => switchTo(index() - 1)}
         />
         <CarouselArrow
           dir={1}
-          disabled={index() === props.images.length - 1}
+          reveal="always"
+          disabled={index() === slides().length - 1}
           label={t("carousel.next")}
           onActivate={() => switchTo(index() + 1)}
         />

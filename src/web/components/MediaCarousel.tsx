@@ -1,17 +1,31 @@
-import { createSignal, For, Show } from "solid-js";
+import { createMemo, createSignal, For, Show } from "solid-js";
 import type { MediaView } from "../../shared/api";
 import { t } from "../lib/i18n";
 import CarouselArrow from "./CarouselArrow";
 import HapticWrap from "./HapticWrap";
+import VideoPlayer from "./VideoPlayer";
 
 export default function MediaCarousel(props: {
-  images: MediaView[];
+  media: MediaView[];
   onOpen: (index: number) => void;
 }) {
   const [index, setIndex] = createSignal(0);
   let track: HTMLFieldSetElement | undefined;
   let downX = 0;
   let downY = 0;
+
+  const slides = createMemo(() => {
+    let videos = 0;
+    return props.media
+      .filter((m) => m.kind !== "poster")
+      .map((media, i) => ({
+        media,
+        index: i,
+        videoOrdinal: media.kind === "video" ? videos++ : -1,
+      }));
+  });
+
+  const posters = createMemo(() => props.media.filter((m) => m.kind === "poster"));
 
   function buttons(): HTMLButtonElement[] {
     return track ? [...track.querySelectorAll("button")] : [];
@@ -55,25 +69,30 @@ export default function MediaCarousel(props: {
   }
 
   return (
-    <div class="relative">
+    <div class="group relative">
       <fieldset
         ref={(el) => (track = el)}
         class="no-scrollbar relative left-1/2 ml-[-50vw] flex w-screen min-w-0 lg:left-0 lg:ml-0 lg:w-full h-[clamp(240px,calc((min(100vw,44rem)-2rem)*0.6),400px)] snap-x snap-mandatory gap-2 overflow-x-auto"
         onScroll={onScroll}
         onKeyDown={onKey}
       >
-        <For each={props.images}>
-          {(m, i) => (
+        <For each={slides()}>
+          {(s) => (
             <HapticWrap>
               <button
                 type="button"
-                aria-label={`${i() + 1} / ${props.images.length}`}
-                class="block h-full shrink-0 cursor-pointer overflow-hidden rounded-lg border-0 bg-transparent p-0 snap-start"
+                aria-label={`${s.index + 1} / ${slides().length}`}
+                class="relative block h-full shrink-0 cursor-pointer overflow-hidden rounded-lg border-0 bg-transparent p-0 snap-start"
                 style={{
-                  "aspect-ratio": m.width && m.height ? `${m.width} / ${m.height}` : undefined,
+                  "aspect-ratio":
+                    s.media.width && s.media.height
+                      ? `${s.media.width} / ${s.media.height}`
+                      : s.media.kind === "video"
+                        ? "16 / 9"
+                        : undefined,
                 }}
                 onClick={(e) => {
-                  if (e.detail === 0) props.onOpen(i());
+                  if (e.detail === 0) props.onOpen(s.index);
                 }}
                 onPointerDown={(e) => {
                   downX = e.clientX;
@@ -82,25 +101,38 @@ export default function MediaCarousel(props: {
                 onPointerUp={(e) => {
                   const dx = Math.abs(e.clientX - downX);
                   const dy = Math.abs(e.clientY - downY);
-                  if (dx <= 8 && dy <= 8) props.onOpen(i());
+                  if (dx <= 8 && dy <= 8) props.onOpen(s.index);
                 }}
               >
-                <img
-                  src={m.url}
-                  loading={i() === 0 ? undefined : "lazy"}
-                  decoding="async"
-                  alt=""
-                  draggable={false}
-                  class="pointer-events-none block h-full w-full select-none object-cover"
-                  onLoad={fixAspect}
-                />
+                <Show
+                  when={s.media.kind === "video"}
+                  fallback={
+                    <img
+                      src={s.media.url}
+                      loading={s.index === 0 ? undefined : "lazy"}
+                      decoding="async"
+                      alt=""
+                      draggable={false}
+                      class="pointer-events-none block h-full w-full select-none object-cover"
+                      onLoad={fixAspect}
+                    />
+                  }
+                >
+                  <VideoPlayer
+                    url={s.media.url}
+                    poster={posters()[s.videoOrdinal]?.url}
+                    width={s.media.width ?? undefined}
+                    height={s.media.height ?? undefined}
+                    mode="inline"
+                  />
+                </Show>
               </button>
             </HapticWrap>
           )}
         </For>
       </fieldset>
 
-      <Show when={props.images.length > 1}>
+      <Show when={slides().length > 1}>
         <CarouselArrow
           dir={-1}
           disabled={index() === 0}
@@ -109,7 +141,7 @@ export default function MediaCarousel(props: {
         />
         <CarouselArrow
           dir={1}
-          disabled={index() === props.images.length - 1}
+          disabled={index() === slides().length - 1}
           label={t("carousel.next")}
           onActivate={() => stepTo(index() + 1)}
         />

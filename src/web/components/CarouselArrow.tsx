@@ -3,15 +3,19 @@ export default function CarouselArrow(props: {
   disabled: boolean;
   onActivate: () => void;
   label: string;
+  reveal?: "hover" | "always";
 }) {
+  const hover = props.reveal !== "always";
   return (
     <button
       type="button"
       aria-label={props.label}
       aria-disabled={props.disabled ? "true" : false}
-      class={`absolute top-1/2 z-10 hidden h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-[rgba(15,20,25,0.75)] text-white opacity-50 transition-opacity hover:opacity-100 focus-visible:opacity-100 md:flex ${
-        props.dir === -1 ? "left-2" : "right-2"
-      } ${props.disabled ? "pointer-events-none" : ""}`}
+      class={`absolute top-1/2 z-10 hidden h-9 w-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-[rgba(15,20,25,0.75)] text-white transition-opacity duration-150 md:flex ${
+        hover
+          ? `opacity-0 group-hover:opacity-60 focus-visible:opacity-60 ${props.disabled ? "" : "hover:opacity-100"}`
+          : `opacity-50 hover:opacity-100 focus-visible:opacity-100`
+      } ${props.dir === -1 ? "left-2" : "right-2"} ${props.disabled ? "pointer-events-none" : ""}`}
       onClick={() => props.onActivate()}
     >
       <svg
