@@ -16,6 +16,9 @@ export const INGEST_EXTERNAL_SUBREQUEST_BUDGET = 43;
 // Self-enqueue cap for one incomplete HLS ladder before falling back to the
 // single-file archive path.
 export const MAX_HLS_CONTINUATIONS = 80;
+// Per-object fetch timeout: one stalled connection must not hold the queue
+// consumer's single concurrency slot until the wall-clock limit.
+export const OBJECT_FETCH_TIMEOUT_MS = 25_000;
 export const TEXT_CAP_CHARS = 65_536;
 
 export const PlatformSchema = z.enum(["twitter", "youtube", "generic"]);

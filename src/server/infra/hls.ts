@@ -1,4 +1,4 @@
-import { MAX_HLS_LADDER_BYTES } from "../../shared/api";
+import { MAX_HLS_LADDER_BYTES, OBJECT_FETCH_TIMEOUT_MS } from "../../shared/api";
 import type { Env } from "../env";
 import { type FetchLike, serveStoredMedia } from "./media";
 
@@ -274,7 +274,8 @@ export async function advanceHlsLadder(
   postId: string,
   ref: HlsLadderRef,
   externalBudget: number,
-  fetchImpl: FetchLike = (url) => fetch(url),
+  fetchImpl: FetchLike = (url) =>
+    fetch(url, { signal: AbortSignal.timeout(OBJECT_FETCH_TIMEOUT_MS) }),
 ): Promise<AdvanceResult> {
   let used = 0;
   const masterText = await fetchTextWithRetry(ref.masterUrl, fetchImpl);
