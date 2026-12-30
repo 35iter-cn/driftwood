@@ -48,10 +48,6 @@ export default function PostPage() {
             <PostCard post={entry()} onReport={() => setReporting(true)} />
             <dl class="grid grid-cols-1 gap-y-1 text-muted sm:grid-cols-2">
               <div class="flex justify-between gap-2">
-                <dt>{t("detail.archivedAt")}</dt>
-                <dd>{new Date(entry().ingestedAt).toISOString()}</dd>
-              </div>
-              <div class="flex justify-between gap-2">
                 <dt>{t("detail.entryId")}</dt>
                 <dd class="font-mono">{entry().id}</dd>
               </div>

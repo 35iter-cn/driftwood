@@ -18,12 +18,11 @@ export default function PostCard(props: { post: PostView; onReport?: (id: string
   const singleImageOnly = () =>
     images().length === 1 && !props.post.media.some((m) => m.kind === "video");
 
-  const dateLabel = (): string =>
+  const archiveLabel = (): string =>
     new Intl.DateTimeFormat(locale() === "zh" ? "zh-CN" : "en-US", {
-      year: "2-digit",
-      month: "numeric",
-      day: "numeric",
-    }).format(new Date(props.post.publishedAt as number));
+      dateStyle: "medium",
+      timeStyle: "medium",
+    }).format(new Date(props.post.ingestedAt));
 
   const menuItems = () => [
     {
@@ -73,16 +72,6 @@ export default function PostCard(props: { post: PostView; onReport?: (id: string
               </span>
               <span class="block text-muted">
                 {props.post.authorHandle ? `@${props.post.authorHandle} · ` : ""}
-                {!hasMedia() && props.post.publishedAt ? (
-                  <time
-                    datetime={new Date(props.post.publishedAt).toISOString()}
-                    title={new Intl.DateTimeFormat(locale() === "zh" ? "zh-CN" : "en-US", {
-                      dateStyle: "long",
-                    }).format(new Date(props.post.publishedAt))}
-                  >
-                    {dateLabel()}
-                  </time>
-                ) : null}
               </span>
             </span>
           </a>
@@ -130,9 +119,10 @@ export default function PostCard(props: { post: PostView; onReport?: (id: string
               )}
             </Show>
           </div>
-          <Show when={props.post.publishedAt}>
-            <div class="text-muted tabular-nums">{dateLabel()}</div>
-          </Show>
+        </Show>
+
+        <Show when={props.post.ingestedAt}>
+          <div class="text-muted tabular-nums">{archiveLabel()}</div>
         </Show>
 
         {props.post.videoDegraded && <p class="text-muted">⚠ {t("card.videoNotArchived")}</p>}
