@@ -22,10 +22,10 @@ export default function App() {
             <Title>Driftwood</Title>
             <header class="navbar bg-base-100 border-b border-base-200">
               <div class="mx-auto flex w-full max-w-[44rem] items-center justify-between px-4">
-                <a href="/" class="text-lg font-bold tracking-tight">
+                <a href="/" class="font-semibold tracking-tight">
                   Driftwood
                 </a>
-                <nav class="flex gap-3 text-sm">
+                <nav class="flex gap-4">
                   <a
                     href="/"
                     class={location.pathname === "/" ? "font-semibold text-accent" : undefined}
