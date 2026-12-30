@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { FeedQuerySchema } from "../../shared/api";
 import type { Env } from "../env";
 import * as db from "../infra/db";
+import { serveStoredMedia } from "../infra/media";
 
 export const postsRoute = new Hono<{ Bindings: Env }>();
 
@@ -33,13 +34,12 @@ postsRoute.get("/api/media/:postId/:position", async (c) => {
     .bind(c.req.param("postId"), position)
     .first<db.MediaRow>();
   if (!rows) return c.json({ error: "no_row" }, 404);
-  const object = await c.env.MEDIA.get(rows.r2_key);
-  if (!object) return c.json({ error: "no_object", key: rows.r2_key }, 404);
-  return new Response(object.body, {
-    headers: {
-      "content-type": rows.content_type,
-      "cache-control": "public, max-age=31536000, immutable",
-      etag: `"${rows.r2_key}"`,
-    },
-  });
+  const response = await serveStoredMedia(
+    c.env,
+    rows.r2_key,
+    rows.content_type,
+    c.req.header("range"),
+  );
+  if (!response) return c.json({ error: "no_object", key: rows.r2_key }, 404);
+  return response;
 });

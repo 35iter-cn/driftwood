@@ -238,6 +238,49 @@ describe("processIngestMessage", () => {
   });
 });
 
+describe("GET /api/media range delivery", () => {
+  it("serves 206 for single ranges, 416 beyond the end, 200 without or across ranges", async () => {
+    const id = ulid();
+    await seedPost({ id, canonical: `https://example.com/range-${id}`, status: "ready" });
+    const size = 4096;
+    await workerEnv.MEDIA.put(`posts/${id}/0.bin`, new Uint8Array(size).fill(7));
+    await workerEnv.DB.prepare(
+      "INSERT INTO media (id, post_id, kind, r2_key, content_type, byte_size, position) VALUES (?, ?, 'video', ?, 'video/mp4', ?, 0)",
+    )
+      .bind(ulid(), id, `posts/${id}/0.bin`, size)
+      .run();
+
+    const closed = await callApi(`/api/media/${id}/0`, { headers: { range: "bytes=0-1023" } });
+    expect(closed.status).toBe(206);
+    expect(closed.headers.get("accept-ranges")).toBe("bytes");
+    expect(closed.headers.get("content-range")).toBe(`bytes 0-1023/${size}`);
+    expect((await closed.arrayBuffer()).byteLength).toBe(1024);
+
+    const openEnded = await callApi(`/api/media/${id}/0`, { headers: { range: "bytes=1000-" } });
+    expect(openEnded.status).toBe(206);
+    expect(openEnded.headers.get("content-range")).toBe(`bytes 1000-${size - 1}/${size}`);
+    expect((await openEnded.arrayBuffer()).byteLength).toBe(size - 1000);
+
+    const suffix = await callApi(`/api/media/${id}/0`, { headers: { range: "bytes=-500" } });
+    expect(suffix.status).toBe(206);
+    expect(suffix.headers.get("content-range")).toBe(`bytes ${size - 500}-${size - 1}/${size}`);
+    expect((await suffix.arrayBuffer()).byteLength).toBe(500);
+
+    const beyond = await callApi(`/api/media/${id}/0`, { headers: { range: "bytes=999999-" } });
+    expect(beyond.status).toBe(416);
+    expect(beyond.headers.get("content-range")).toBe(`bytes */${size}`);
+
+    const multi = await callApi(`/api/media/${id}/0`, { headers: { range: "bytes=0-1,2-3" } });
+    expect(multi.status).toBe(200);
+    expect((await multi.arrayBuffer()).byteLength).toBe(size);
+
+    const whole = await callApi(`/api/media/${id}/0`);
+    expect(whole.status).toBe(200);
+    expect(whole.headers.get("accept-ranges")).toBe("bytes");
+    expect((await whole.arrayBuffer()).byteLength).toBe(size);
+  });
+});
+
 describe("GET /api/posts feed", () => {
   it("pages ready posts newest first with a cursor", async () => {
     await workerEnv.DB.batch([
