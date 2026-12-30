@@ -128,7 +128,7 @@ export default function VideoPlayer(props: {
       </Show>
 
       <Show when={props.mode === "inline" && active()}>
-        <div class="pointer-events-none absolute right-2 bottom-2 z-10 flex items-center gap-1.5 rounded-full bg-black/55 px-2 py-1 text-xs font-medium text-white backdrop-blur-sm">
+        <div class="pointer-events-none absolute right-2 bottom-2 z-10 flex items-center gap-1 rounded-full bg-black/55 px-2 py-1 text-white backdrop-blur-sm">
           <button
             type="button"
             aria-label={playing() ? t("player.pause") : t("player.play")}
@@ -148,7 +148,7 @@ export default function VideoPlayer(props: {
 
       <Show when={props.mode === "lightbox"}>
         <div
-          class="player-bar pointer-events-auto absolute inset-x-0 bottom-0 z-10 flex items-center gap-2 bg-gradient-to-t from-black/75 to-transparent px-3 pt-8 pb-2 opacity-100 transition-opacity duration-150 md:opacity-0 md:group-hover/vp:opacity-100 md:focus-within:opacity-100"
+          class="player-bar pointer-events-auto absolute inset-x-0 bottom-0 z-10 flex items-center gap-2 bg-gradient-to-t from-black/75 to-transparent px-4 pt-8 pb-2 opacity-100 transition-opacity duration-150 md:opacity-0 md:group-hover/vp:opacity-100 md:focus-within:opacity-100"
           onPointerDown={(e) => e.stopPropagation()}
         >
           <button
@@ -173,7 +173,7 @@ export default function VideoPlayer(props: {
               if (video) video.currentTime = v;
             }}
           />
-          <span class="shrink-0 text-xs text-white tabular-nums">
+          <span class="shrink-0 text-white tabular-nums">
             {fmt(time())} / {fmt(duration())}
           </span>
           <button

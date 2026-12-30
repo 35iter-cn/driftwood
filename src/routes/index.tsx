@@ -93,8 +93,8 @@ export default function TimelinePage() {
       <Title>Timeline — Driftwood</Title>
       <SubmitCard onAccepted={trackSubmission} />
 
-      <section class="space-y-3">
-        <h2 class="font-display text-lg font-semibold">{t("feed.heading")}</h2>
+      <section class="space-y-2">
+        <h2 class="font-display font-bold">{t("feed.heading")}</h2>
         <Show when={loading()}>
           <Skeleton cards={2} />
         </Show>
@@ -108,7 +108,7 @@ export default function TimelinePage() {
             failedIds().length === 0
           }
         >
-          <p class="text-sm text-muted">{t("feed.empty")}</p>
+          <p class="text-muted">{t("feed.empty")}</p>
         </Show>
         <div class="divide-y divide-base-200">
           <For each={posts()}>

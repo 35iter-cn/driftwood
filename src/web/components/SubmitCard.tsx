@@ -41,7 +41,7 @@ export default function SubmitCard(props: { onAccepted: (id: string) => void }) 
 
   return (
     <section class="flex flex-col gap-2">
-      <h2 class="font-display text-lg font-semibold">{t("submit.title")}</h2>
+      <h2 class="font-display font-bold">{t("submit.title")}</h2>
       <form class="submit-form flex flex-col gap-2 sm:flex-row" onSubmit={onSubmit}>
         <input
           class="input input-bordered grow"
@@ -53,7 +53,7 @@ export default function SubmitCard(props: { onAccepted: (id: string) => void }) 
           {t("submit.button")}
         </button>
       </form>
-      {notice() && <p class="text-sm text-muted">{notice()}</p>}
+      {notice() && <p class="text-muted">{notice()}</p>}
     </section>
   );
 }

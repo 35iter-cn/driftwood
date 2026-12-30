@@ -1,10 +1,30 @@
-import { Copy, ExternalLink, Flag, Link2 } from "@lucide/solid";
+import { Bird, Copy, ExternalLink, Flag, Globe, Link2, Video } from "@lucide/solid";
 import { createSignal, Show } from "solid-js";
 import type { PostView } from "../../shared/api";
 import { t, useLocale } from "../lib/i18n";
 import Lightbox from "./Lightbox";
 import MediaCarousel from "./MediaCarousel";
 import MenuButton from "./MenuButton";
+
+const PLATFORM_MARK = {
+  twitter: Bird,
+  youtube: Video,
+  generic: Globe,
+} as const;
+
+function PlatformMark(props: { platform: string }) {
+  const Icon = PLATFORM_MARK[props.platform as keyof typeof PLATFORM_MARK] ?? Globe;
+  return (
+    <span
+      role="img"
+      title={props.platform}
+      aria-label={props.platform}
+      class="inline-flex text-muted"
+    >
+      <Icon size={17} />
+    </span>
+  );
+}
 
 export default function PostCard(props: { post: PostView; onReport?: (id: string) => void }) {
   const [locale] = useLocale();
@@ -57,20 +77,20 @@ export default function PostCard(props: { post: PostView; onReport?: (id: string
 
   return (
     <article class="timeline-item">
-      <div class="flex flex-col gap-3">
+      <div class="flex flex-col gap-4">
         <div class="flex items-center gap-2">
           <a
             href={`/p/${props.post.id}`}
-            class="flex grow items-center gap-3 rounded-md focus-visible:outline-2 focus-visible:outline-accent"
+            class="flex grow items-center gap-2 rounded-md focus-visible:outline-2 focus-visible:outline-accent"
           >
-            <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-neutral font-semibold text-neutral-content">
+            <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-neutral font-bold text-neutral-content">
               {(props.post.authorName ?? "?").slice(0, 1).toUpperCase()}
             </span>
             <span class="grow min-w-0">
-              <span class="block font-semibold leading-tight truncate">
+              <span class="block font-bold leading-tight truncate">
                 {props.post.authorName ?? "unknown"}
               </span>
-              <span class="block text-sm text-muted">
+              <span class="block text-muted">
                 {props.post.authorHandle ? `@${props.post.authorHandle} · ` : ""}
                 {!hasMedia() && props.post.publishedAt ? (
                   <time
@@ -85,7 +105,7 @@ export default function PostCard(props: { post: PostView; onReport?: (id: string
               </span>
             </span>
           </a>
-          <span class="badge badge-outline align-middle text-xs">{props.post.platform}</span>
+          <PlatformMark platform={props.post.platform} />
           <MenuButton items={menuItems()} />
         </div>
 
@@ -130,19 +150,13 @@ export default function PostCard(props: { post: PostView; onReport?: (id: string
             </Show>
           </div>
           <Show when={props.post.publishedAt}>
-            <div class="flex">
-              <span class="rounded-full bg-black/55 px-2 py-0.5 text-xs text-white tabular-nums">
-                {dateLabel()}
-              </span>
-            </div>
+            <div class="text-muted tabular-nums">{dateLabel()}</div>
           </Show>
         </Show>
 
-        {props.post.videoDegraded && (
-          <p class="text-sm text-muted">⚠ {t("card.videoNotArchived")}</p>
-        )}
+        {props.post.videoDegraded && <p class="text-muted">⚠ {t("card.videoNotArchived")}</p>}
         {props.post.mediaSkipped > 0 && (
-          <p class="text-sm text-muted">
+          <p class="text-muted">
             {t("card.mediaSkipped").replace("{n}", String(props.post.mediaSkipped))}
           </p>
         )}

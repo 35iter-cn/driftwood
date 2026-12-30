@@ -4,9 +4,9 @@ import { cycleTheme } from "../lib/theme";
 export default function SiteFooter() {
   const [locale, setLocale] = useLocale();
   return (
-    <footer class="mx-auto flex w-full max-w-[44rem] flex-col gap-2 px-4 text-sm text-muted sm:flex-row sm:items-center sm:justify-between">
+    <footer class="mx-auto flex w-full max-w-[44rem] flex-col gap-2 px-4 text-muted sm:flex-row sm:items-center sm:justify-between">
       <span>{t("footer.nonprofit")}</span>
-      <div class="flex gap-3">
+      <div class="flex gap-4">
         <a href="https://github.com/35iter-cn/driftwood" target="_blank" rel="noreferrer">
           {t("footer.source")}
         </a>

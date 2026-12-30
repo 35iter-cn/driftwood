@@ -24,14 +24,23 @@ html {
 /* Display voice for the wordmark and section headings; body stays sans. */
 @theme {
   --color-muted: oklch(42% 0.015 170);
+  --color-faint: oklch(62% 0.012 255);
+  --color-base-content: oklch(24% 0.012 255);
+  --color-base-100: oklch(97.5% 0.008 255);
+  --color-base-200: oklch(93% 0.01 255);
+  --color-base-300: oklch(88% 0.012 255);
   --font-display:
     "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
+}
+
+.font-display {
+  line-height: 1.15;
 }
 
 /* The timeline is a real sequence: one continuous rail with a node per entry
    and hairline separators instead of identical boxed cards. */
 .timeline-item {
-  padding-block: 0.75rem;
+  padding-block: 1rem;
 }
 
 .no-scrollbar {
@@ -77,8 +86,8 @@ footer {
 }
 
 .sk-circle {
-  width: 2.5rem;
-  height: 2.5rem;
+  width: 3rem;
+  height: 3rem;
   flex-shrink: 0;
   border-radius: 9999px;
 }

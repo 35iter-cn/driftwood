@@ -62,16 +62,16 @@ export default function ReportDialog(props: { postId: string; onClose: () => voi
       <div
         ref={(el) => (box = el)}
         tabindex={-1}
-        class="modal-box max-w-sm mx-3 relative outline-none"
+        class="modal-box max-w-sm mx-4 relative outline-none"
       >
-        <h3 id="report-dialog-title" class="font-bold text-sm pr-8">
+        <h3 id="report-dialog-title" class="font-bold pr-8">
           {t("report.title")}
         </h3>
-        <p class="text-sm text-muted mt-1">{t("report.hint")}</p>
-        <fieldset class="mt-3 flex flex-col gap-2">
+        <p class="text-muted mt-1">{t("report.hint")}</p>
+        <fieldset class="mt-4 flex flex-col gap-2">
           <legend class="sr-only">Reason</legend>
           {REASONS.map((r) => (
-            <label class="label justify-start gap-2 cursor-pointer py-1.5">
+            <label class="label justify-start gap-2 cursor-pointer py-1">
               <input
                 type="radio"
                 name="reason"
@@ -79,7 +79,7 @@ export default function ReportDialog(props: { postId: string; onClose: () => voi
                 checked={reason() === r}
                 onChange={() => setReason(r)}
               />
-              <span class="label-text text-sm">{t(`report.reason.${r}`)}</span>
+              <span class="label-text">{t(`report.reason.${r}`)}</span>
             </label>
           ))}
         </fieldset>
@@ -90,9 +90,9 @@ export default function ReportDialog(props: { postId: string; onClose: () => voi
           value={note()}
           onInput={(e) => setNote(e.currentTarget.value)}
         />
-        {done() && <p class="text-sm mt-2">{done()}</p>}
+        {done() && <p class="mt-2">{done()}</p>}
         <div class="modal-action">
-          <button class="btn btn-ghost btn-sm" type="button" onClick={props.onClose}>
+          <button class="btn btn-outline btn-sm" type="button" onClick={props.onClose}>
             {t("report.close")}
           </button>
           <button class="btn btn-primary btn-sm" type="button" disabled={busy()} onClick={onSubmit}>

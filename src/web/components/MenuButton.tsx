@@ -67,13 +67,13 @@ export default function MenuButton(props: { items: MenuItem[] }) {
         <MoreHorizontal size={16} />
       </button>
       <Show when={open()}>
-        <ul class="absolute top-full left-0 z-20 mt-1 w-56 rounded-box border border-base-200 bg-base-100 p-1 shadow-lg">
+        <ul class="absolute top-full right-0 z-20 mt-1 w-56 max-w-[calc(100vw-1rem)] rounded-box bg-base-100 p-1 shadow-md">
           <For each={props.items}>
             {(item) => (
               <li>
                 <button
                   type="button"
-                  class="flex w-full cursor-pointer items-center gap-2 rounded-md px-3 py-2 text-left text-sm hover:bg-base-200"
+                  class="flex w-full cursor-pointer items-center gap-2 rounded-md px-4 py-2 text-left hover:bg-base-200"
                   onClick={() => void activate(item)}
                 >
                   {copied() === item.key ? (

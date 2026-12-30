@@ -22,9 +22,9 @@ export default function PostPage() {
   });
 
   return (
-    <main class="mx-auto w-full max-w-[44rem] space-y-3 px-4 py-6">
+    <main class="mx-auto w-full max-w-[44rem] space-y-4 px-4 py-6">
       <Title>Entry — Driftwood</Title>
-      <a href="/" class="link link-primary text-sm">
+      <a href="/" class="link link-primary">
         {t("detail.back")}
       </a>
 
@@ -33,11 +33,11 @@ export default function PostPage() {
       </Show>
 
       <Show when={loadFailed()}>
-        <p class="text-sm opacity-70">{t("card.archiveFailed")}</p>
+        <p class="text-muted">{t("card.archiveFailed")}</p>
       </Show>
 
       <Show when={post()?.status === "hidden"}>
-        <div role="alert" class="alert alert-warning text-sm">
+        <div role="alert" class="alert alert-warning">
           <span>{t("hidden.banner")}</span>
         </div>
       </Show>
@@ -46,7 +46,7 @@ export default function PostPage() {
         {(entry) => (
           <>
             <PostCard post={entry()} onReport={() => setReporting(true)} />
-            <dl class="grid grid-cols-1 gap-y-1 text-xs opacity-50 sm:grid-cols-2">
+            <dl class="grid grid-cols-1 gap-y-1 text-muted sm:grid-cols-2">
               <div class="flex justify-between gap-2">
                 <dt>{t("detail.archivedAt")}</dt>
                 <dd>{new Date(entry().ingestedAt).toISOString()}</dd>
